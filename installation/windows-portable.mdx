@@ -1,5 +1,5 @@
 ---
-title: "ComfyUI Windows Portable — Extract and Run"
+title: "ComfyUI Windows Portable — Extract, Run, and Update"
 sidebarTitle: "Windows Portable"
 description: "ComfyUI Windows Portable bundles a self-contained Python environment. Extract the archive, run a .bat file, and you're generating — no install required."
 ---
@@ -25,7 +25,7 @@ You need [7-Zip](https://7-zip.org/) to extract the `.7z` archives.
   <Step title="Extract the archive">
     Right-click the downloaded `.7z` file, choose **7-Zip → Extract here** (or to a folder of your choice). After extraction you get a folder like `ComfyUI_windows_portable` with this structure:
 
-    ```
+    ```text
     ComfyUI_windows_portable/
     ├── ComfyUI/                              # ComfyUI core application
     ├── python_embeded/                       # Bundled Python environment
@@ -48,7 +48,7 @@ You need [7-Zip](https://7-zip.org/) to extract the `.7z` archives.
 
     A command-prompt window opens and ComfyUI starts. When you see the line below, the server is ready:
 
-    ```
+    ```text
     To see the GUI go to: http://127.0.0.1:8188
     ```
 
@@ -64,7 +64,7 @@ You need [7-Zip](https://7-zip.org/) to extract the `.7z` archives.
 
 Place your checkpoint, LoRA, VAE, and other model files inside the appropriate subfolder:
 
-```
+```text
 ComfyUI_windows_portable/
 └── ComfyUI/
     └── models/
@@ -92,7 +92,7 @@ Find your local IP with `ipconfig`, then access ComfyUI from other devices at `h
 
 The `update/` folder contains batch scripts for keeping Portable up to date:
 
-```
+```text
 update/
 ├── update_comfyui.bat                          # Update to latest nightly (recommended)
 ├── update_comfyui_stable.bat                   # Update to latest stable release

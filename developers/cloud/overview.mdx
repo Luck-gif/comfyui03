@@ -12,7 +12,7 @@ The Comfy Cloud API gives you programmatic access to ComfyUI running on managed 
 
 ## Base URL
 
-```
+```http
 https://cloud.comfy.org
 ```
 
@@ -39,7 +39,7 @@ API requests draw from the same monthly credit pool as your web interface usage 
 
 You can submit multiple workflows without waiting for previous jobs to finish. The scheduler runs jobs in parallel up to your plan's concurrency limit. Any jobs beyond that limit are automatically queued and start executing as slots become available.
 
-```python
+```python Python
 # Submit three workflows concurrently — each returns its own prompt_id immediately
 import asyncio, aiohttp, json, os
 
@@ -66,12 +66,16 @@ asyncio.run(main())
 
 ## Available endpoints
 
-| Category | Description |
-|---|---|
-| **Workflow** | Submit a workflow for execution (`POST /api/prompt`) |
-| **Jobs** | Monitor job status and manage the queue |
-| **Files** | Upload input images; download generated outputs |
-| **System** | Inspect available nodes and queue state |
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/prompt` | `POST` | Submit a workflow for execution; returns a `prompt_id` |
+| `/api/queue` | `GET` | Get current queue state — running and pending jobs |
+| `/api/history/{prompt_id}` | `GET` | Get the full execution record and outputs for a job |
+| `/api/view` | `GET` | Download an output file; returns a 302 redirect to a signed URL |
+| `/ws` | WebSocket | Real-time execution progress events |
+| `/object_info` | `GET` | List all available node types and their input definitions |
+| `/interrupt` | `POST` | Stop the currently running execution |
+| `/system_stats` | `GET` | Return system resource statistics (CPU, RAM, GPU) |
 
 ## Core workflow
 

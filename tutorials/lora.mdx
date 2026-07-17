@@ -1,5 +1,5 @@
 ---
-title: "Using LoRA Models in ComfyUI"
+title: "Using LoRA Models in ComfyUI — Style and Concept Control"
 sidebarTitle: "LoRA"
 description: "Learn how to load and apply LoRA models in ComfyUI to steer image style, character design, and artistic concepts without retraining a checkpoint."
 ---
@@ -27,7 +27,7 @@ You can find thousands of community-trained LoRA models on [Civitai](https://civ
   <Step title="Add a Load LoRA node">
     Right-click the canvas, search for **Load LoRA**, and add it. Connect the `MODEL` and `CLIP` outputs from **Load Checkpoint** to the matching inputs on **Load LoRA**.
 
-    ```
+    ```text
     Load Checkpoint → MODEL ──► Load LoRA → MODEL ──► KSampler
     Load Checkpoint → CLIP  ──► Load LoRA → CLIP  ──► CLIP Text Encode
     ```
@@ -74,7 +74,7 @@ The **Load LoRA** node is the single node you need to apply any LoRA variant (Ly
 
 You can chain **Load LoRA** nodes together to blend several styles in a single generation. The output `MODEL` and `CLIP` from the first LoRA node feed into the inputs of the second, and so on.
 
-```
+```text
 Load Checkpoint
     │
     ▼

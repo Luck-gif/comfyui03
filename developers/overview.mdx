@@ -1,5 +1,5 @@
 ---
-title: "ComfyUI Developer Hub — Integration Overview"
+title: "ComfyUI Developer Hub: Choose Your Integration Path"
 sidebarTitle: "Overview"
 description: "Choose your ComfyUI integration path: Cloud API for hosted inference, Server API for self-hosted control, or Custom Nodes to extend the platform."
 ---
@@ -14,14 +14,14 @@ Pick the path that matches your infrastructure requirements and level of control
   <Card title="Cloud API" icon="cloud" href="/developers/cloud/overview">
     Run ComfyUI workflows on Comfy's hosted GPU infrastructure via REST API. No hardware provisioning, no model management — submit a workflow JSON and receive results.
   </Card>
-  <Card title="ComfyUI Server API" icon="server" href="https://docs.comfy.org/development/comfyui-server/api-examples">
+  <Card title="ComfyUI Server API" icon="server" href="/developers/server/overview">
     Run ComfyUI on your own machine and expose it as a local or network API endpoint. Full control over hardware, models, and execution environment.
   </Card>
-  <Card title="Custom Nodes" icon="puzzle-piece" href="https://docs.comfy.org/custom-nodes/overview">
+  <Card title="Custom Nodes" icon="puzzle-piece" href="/developers/custom-nodes/overview">
     Extend ComfyUI's node graph with your own Python backend logic and JavaScript UI components. Package and publish nodes to the Comfy Registry for the community.
   </Card>
-  <Card title="Agent Tools / MCP" icon="robot" href="https://docs.comfy.org/agent-tools">
-    Connect AI agents to ComfyUI via the Model Context Protocol. Use Cloud MCP for a hosted endpoint or Local MCP with the Comfy CLI for self-hosted scenarios.
+  <Card title="Custom Node Registry" icon="box-archive" href="/developers/custom-nodes/registry">
+    Publish and manage your custom nodes through the Comfy Registry for version control, security scanning, and community discovery.
   </Card>
 </CardGroup>
 
@@ -65,5 +65,8 @@ See [Workflow API Format](/developers/workflow-api-format) for details on the JS
   </Card>
   <Card title="Authentication" icon="key" href="/developers/cloud/authentication">
     Generate an API key and authenticate your first Cloud API request.
+  </Card>
+  <Card title="Server API" icon="server" href="/developers/server/overview">
+    Self-host ComfyUI and call it via REST and WebSocket from your own infrastructure.
   </Card>
 </CardGroup>

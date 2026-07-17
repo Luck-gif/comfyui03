@@ -1,5 +1,5 @@
 ---
-title: "Image Upscaling in ComfyUI"
+title: "Image Upscaling in ComfyUI — ESRGAN and Hi-Res Fix Guide"
 sidebarTitle: "Upscaling"
 description: "Upscale images in ComfyUI using ESRGAN model-based upscaling or latent Hi-Res Fix. Learn which method to use and how to chain upscaling into any workflow."
 ---
@@ -43,7 +43,7 @@ Filter OpenModelDB by your content type (photography, anime, illustration) to fi
 
 Place the downloaded `.pth` file in `ComfyUI/models/upscale_models/`. ComfyUI scans this folder at startup and makes the model available in the **Load Upscale Model** node.
 
-```
+```text
 ComfyUI/
 └── models/
     └── upscale_models/
@@ -115,6 +115,6 @@ The second KSampler in a Hi-Res Fix workflow must receive the same `MODEL` and `
 
 You can wire an upscale step directly to the end of any generation workflow. Connect the **VAE Decode** image output to the `image` input of **Upscale Image (Using Model)**, and save the upscaled result. This gives you a one-click generate-and-upscale pipeline with no manual steps in between.
 
-```
+```text
 KSampler → VAE Decode → Upscale Image (Using Model) → Save Image
 ```

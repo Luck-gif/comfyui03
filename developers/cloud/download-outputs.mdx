@@ -1,5 +1,5 @@
 ---
-title: "Download Outputs from Comfy Cloud API Jobs"
+title: "Download Output Files from Completed Comfy Cloud API Jobs"
 sidebarTitle: "Download Outputs"
 description: "Retrieve generated images, video, and audio from completed Comfy Cloud API jobs by following 302 redirects to temporary signed download URLs."
 ---
@@ -8,7 +8,7 @@ Once a job reaches the `completed` status, all generated files are available for
 
 ## Download endpoint
 
-```
+```http
 GET https://cloud.comfy.org/api/view
 ```
 
@@ -191,7 +191,7 @@ curl -L "https://cloud.comfy.org/api/view?filename=ComfyUI_00001_.png&subfolder=
 
 If you monitored your job by polling rather than WebSocket, you need to fetch the output file references from the job history endpoint before downloading.
 
-```python
+```python Python
 import os, requests, json, time
 
 BASE_URL = "https://cloud.comfy.org"
@@ -219,7 +219,7 @@ save_outputs(outputs, "./my_outputs")
 
 The snippet below combines submission, polling, and downloading into a single runnable script.
 
-```python
+```python Python
 import os, json, time, requests
 
 BASE_URL = "https://cloud.comfy.org"

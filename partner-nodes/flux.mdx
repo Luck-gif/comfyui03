@@ -1,7 +1,7 @@
 ---
-title: "Black Forest Labs FLUX Partner Nodes — ComfyUI"
+title: "FLUX.1 Kontext & Pro Ultra Partner Nodes in ComfyUI"
 sidebarTitle: "FLUX"
-description: "Use FLUX.1 Kontext for natural-language image editing and FLUX.1 Pro Ultra for 4MP high-resolution generation inside ComfyUI workflows."
+description: "Use FLUX.1 Kontext for context-aware image editing and FLUX.1 Pro Ultra for 4-megapixel text-to-image generation inside your ComfyUI workflows."
 ---
 
 Black Forest Labs' FLUX Partner Nodes bring two of the most capable image models available into your ComfyUI canvas: **FLUX.1 Kontext** for precise natural-language image editing, and **FLUX.1 Pro Ultra** for high-resolution text-to-image generation up to 4 megapixels. Both nodes return standard `IMAGE` tensors that connect seamlessly with any other ComfyUI node — upscalers, ControlNets, video models, or local style transfer passes.
@@ -37,7 +37,7 @@ Two tiers are available:
   <Step title="Write an editing instruction">
     Enter your edit instruction in the `prompt` field. Be specific — Kontext responds best to precise, unambiguous language.
 
-    ```
+    ```text
     # Good: specific and unambiguous
     "Change the car color to red while keeping everything else unchanged."
 
@@ -80,7 +80,7 @@ Kontext also supports multi-image input workflows using the **Image Stitch** nod
   <Tab title="Object Modification">
     Use direct, action-based language. Name the object explicitly.
 
-    ```
+    ```text
     ✅ "Change the jacket to a red leather biker jacket."
     ❌ "Make it look cooler."
     ```
@@ -88,7 +88,7 @@ Kontext also supports multi-image input workflows using the **Image Stitch** nod
   <Tab title="Style Transfer">
     Name the target style explicitly and specify what to preserve.
 
-    ```
+    ```text
     ✅ "Transform to Bauhaus art style while maintaining the original composition and color palette."
     ❌ "Make it artistic."
     ```
@@ -96,7 +96,7 @@ Kontext also supports multi-image input workflows using the **Image Stitch** nod
   <Tab title="Character Consistency">
     Reference the character by visible features, not pronouns.
 
-    ```
+    ```text
     ✅ "The woman with short black hair — change her jacket to a red leather coat while maintaining the same facial features and expression."
     ❌ "Change her jacket."
     ```
@@ -104,7 +104,7 @@ Kontext also supports multi-image input workflows using the **Image Stitch** nod
   <Tab title="Background Replacement">
     Anchor the subject explicitly in the new scene.
 
-    ```
+    ```text
     ✅ "Change the background to a snowy mountain landscape while keeping the person in the exact same position, scale, and pose."
     ❌ "Put her on a mountain."
     ```
@@ -112,7 +112,7 @@ Kontext also supports multi-image input workflows using the **Image Stitch** nod
   <Tab title="Text Editing">
     Use quotation marks around the original and replacement text.
 
-    ```
+    ```text
     ✅ "Replace 'SALE' with 'NEW ARRIVAL', maintaining the same font style and size."
     ❌ "Change the sign text."
     ```

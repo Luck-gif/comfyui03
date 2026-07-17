@@ -1,7 +1,7 @@
 ---
-title: "How to Install Custom Nodes in ComfyUI"
+title: "How to Install Custom Nodes in ComfyUI: Three Methods"
 sidebarTitle: "Installing"
-description: "Install ComfyUI custom nodes via Manager (recommended) or manually with Git. Covers missing node detection, the registry, and where nodes are stored."
+description: "Install ComfyUI custom nodes via Manager, Git clone, or ZIP. Covers the ComfyUI registry, dependency installation, and automatic missing node detection."
 ---
 
 Custom nodes are community-built extensions that add new capabilities to ComfyUI — from advanced image processing and LoRA training helpers to workflow automation and third-party API integrations. Every custom node you install lives in the `ComfyUI/custom_nodes/` directory, and ComfyUI loads it automatically on startup.
@@ -130,7 +130,7 @@ If you cannot use Git or Manager, you can download a repository as a ZIP file fr
 
 All custom nodes — regardless of how you installed them — live in:
 
-```
+```text
 ComfyUI/
 └── custom_nodes/
     ├── some-node-package/

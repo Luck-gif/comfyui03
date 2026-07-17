@@ -1,5 +1,5 @@
 ---
-title: "ComfyUI Startup Flags CLI Reference"
+title: "ComfyUI Startup Flags — Full CLI Reference for main.py"
 sidebarTitle: "Startup Flags"
 description: "Complete reference for all python main.py command-line flags: network, VRAM, precision, caching, attention, custom nodes, directories, and more."
 ---
@@ -240,6 +240,7 @@ python main.py --disable-all-custom-nodes --whitelist-custom-nodes ComfyUI-Manag
 |------|---------|-------------|
 | `--front-end-version SPEC` | `comfyanonymous/ComfyUI@latest` | Frontend version to download from GitHub, in the format `owner/repo@version`. |
 | `--front-end-root PATH` | — | Path to a local frontend build. Overrides `--front-end-version`. |
+| `--comfy-api-base URL` | `https://api.comfy.org` | Base URL for the Comfy cloud API. Override when using a self-hosted or staging environment. |
 | `--feature-flag KEY[=VALUE]` | — | Set a server feature flag. Omit the value to set it to `true`. Can be repeated. |
 | `--list-feature-flags` | — | Print known feature flags as JSON and exit. |
-| `--database-url URL` | `sqlite:///<ComfyUI>/user/comfyui.db` | Database connection URL. Use `sqlite:///:memory:` for an in-memory database. |
+| `--database-url URL` | `sqlite:///<ComfyUI>/user/comfyui.db` | Database connection URL for local user data. Use `sqlite:///:memory:` for a transient in-memory database. |

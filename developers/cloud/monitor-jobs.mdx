@@ -1,5 +1,5 @@
 ---
-title: "Monitor Comfy Cloud API Job Status and Progress"
+title: "Monitor Comfy Cloud API Jobs: Polling and WebSocket"
 sidebarTitle: "Monitor Jobs"
 description: "Track your ComfyUI Cloud API jobs by polling the status endpoint or connecting via WebSocket for real-time progress updates and execution events."
 ---
@@ -25,7 +25,7 @@ The simplest monitoring approach is to periodically call the status endpoint unt
 
 ### Endpoint
 
-```
+```http
 GET https://cloud.comfy.org/api/job/{prompt_id}/status
 ```
 
@@ -154,11 +154,11 @@ Connecting to the WebSocket endpoint gives you live execution events as each nod
 
 ### WebSocket URL
 
-```
+```http
 wss://cloud.comfy.org/ws?clientId=<uuid>&token=<api_key>
 ```
 
-- `clientId` — a UUID you generate. Currently ignored server-side (all connections for the same user receive the same messages), but recommended for forward compatibility.
+- `clientId` — a UUID you generate. Recommended for forward compatibility; include it to ensure your integration works as the API evolves.
 - `token` — your API key value (the same key used in the `X-API-Key` header).
 
 ### Message types

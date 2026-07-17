@@ -1,14 +1,14 @@
 ---
-title: "Submit a Workflow to Comfy Cloud API"
+title: "Submit ComfyUI Workflows to the Cloud API via POST"
 sidebarTitle: "Submit Workflow"
-description: "POST your ComfyUI workflow JSON to the Cloud API, receive a prompt_id, and optionally submit multiple workflows concurrently using Python asyncio."
+description: "POST your ComfyUI workflow JSON to the Cloud API, receive a prompt_id, and submit multiple workflows concurrently for parallel execution."
 ---
 
 Submitting a workflow to the Cloud API is a single HTTP POST request. You send your workflow in API format as the `prompt` field in the request body, and the API immediately returns a `prompt_id` — a UUID that uniquely identifies your job. You use that ID to monitor execution status and retrieve outputs when the job completes.
 
 ## Endpoint
 
-```
+```http
 POST https://cloud.comfy.org/api/prompt
 ```
 
@@ -23,7 +23,7 @@ POST https://cloud.comfy.org/api/prompt
 </ParamField>
 
 <ParamField body="number" type="number">
-  Priority hint for the queue. Accepted for ComfyUI API compatibility but ignored in cloud — Comfy manages queue ordering internally.
+  Priority hint for the queue. Accepted for ComfyUI API compatibility; the cloud scheduler determines actual execution order.
 </ParamField>
 
 <ParamField body="front" type="boolean">

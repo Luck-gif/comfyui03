@@ -1,7 +1,7 @@
 ---
-title: "ComfyUI Troubleshooting Guide: Fix Common Issues"
+title: "ComfyUI Troubleshooting: Startup, Errors, Performance"
 sidebarTitle: "Troubleshooting"
-description: "Fix the most common ComfyUI problems: startup failures, generation errors, slow performance, installation issues, Linux library errors, and hardware tips."
+description: "Fix ComfyUI startup failures, generation errors, and slow performance. Covers NVIDIA, AMD, Apple Silicon, Intel GPUs, and Linux LD_LIBRARY_PATH issues."
 ---
 
 Most ComfyUI issues fall into a handful of categories. Work through the section that matches your symptom, and check [custom node troubleshooting](/custom-nodes/troubleshooting) first if you have any third-party nodes installed — the majority of user-reported problems turn out to be caused by a custom node rather than ComfyUI itself.
@@ -16,7 +16,7 @@ Most ComfyUI issues fall into a handful of categories. Work through the section 
 
 **Quick fixes:**
 
-1. **Check system requirements** — confirm your hardware meets the [minimum requirements](https://docs.comfy.org/installation/system_requirements). ComfyUI Desktop on Windows requires an NVIDIA GPU with CUDA; for AMD or other GPUs use the portable or manual install.
+1. **Check system requirements** — confirm your hardware meets the [minimum requirements](/installation/system-requirements). ComfyUI Desktop on Windows requires an NVIDIA GPU with CUDA; for AMD or other GPUs use the portable or manual install.
 2. **Update GPU drivers** — download the latest drivers from [NVIDIA](https://www.nvidia.com/drivers), [AMD](https://www.amd.com/support), or [Intel](https://www.intel.com/content/www/us/en/download-center/home.html) and restart your machine.
 3. **Disable custom nodes** — start ComfyUI with `python main.py --disable-all-custom-nodes` to rule out a node causing the crash.
 4. **Check the console / log** — look for Python tracebacks or `ImportError` messages that point to the root cause.
@@ -102,7 +102,7 @@ Most ComfyUI issues fall into a handful of categories. Work through the section 
 
 <Tabs>
   <Tab title="Windows">
-    - **Unsupported device**: ComfyUI Desktop for Windows only supports NVIDIA GPUs with CUDA. For AMD or other GPUs, use the [portable build](https://docs.comfy.org/installation/comfyui_portable_windows) or [manual install](https://docs.comfy.org/installation/manual_install).
+    - **Unsupported device**: ComfyUI Desktop for Windows only supports NVIDIA GPUs with CUDA. For AMD or other GPUs, use the [Windows portable build](/installation/windows-portable) or [manual install](/installation/manual).
     - **Installation failed**: Run the installer as Administrator and confirm at least 15 GB of free disk space.
     - **Download fails**: Check the mirror settings in the installer.
     - **Missing models after migration**: Models are linked, not copied. Verify your model paths are correct after migration.

@@ -1,5 +1,5 @@
 ---
-title: "Custom Node JavaScript Frontend Development"
+title: "ComfyUI Custom Node JavaScript Frontend Development"
 sidebarTitle: "JavaScript Frontend"
 description: "Add UI functionality to ComfyUI with JavaScript extensions: hooks, sidebar panels, commands, keybindings, context menus, and real-time event listeners."
 ---
@@ -22,7 +22,7 @@ __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
 
 Place `.js` files inside the `js/` subdirectory. ComfyUI loads every `.js` file in that directory automatically when the browser starts. You do not need to reference individual filenames.
 
-```
+```text
 my_node_pack/
 ├── __init__.py
 ├── nodes.py
@@ -115,7 +115,7 @@ Called after the graph object is created but before any nodes are registered. Us
 
 On page load, hooks fire in this sequence:
 
-```
+```text
 init
 addCustomNodeDefs
 getCustomWidgets
@@ -129,7 +129,8 @@ setup
 ```
 
 When a user loads a saved workflow:
-```
+
+```text
 beforeConfigureGraph
 nodeCreated            ← for each node
 loadedGraphNode        ← for each node

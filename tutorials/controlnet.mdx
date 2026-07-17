@@ -1,7 +1,7 @@
 ---
-title: "Using ControlNet in ComfyUI"
+title: "Using ControlNet in ComfyUI — Depth, Pose, and Edges"
 sidebarTitle: "ControlNet"
-description: "Guide image generation with ControlNet in ComfyUI. Use depth maps, edge detection, and pose estimation to precisely control composition, structure, and pose."
+description: "Guide image generation with ControlNet in ComfyUI. Use depth maps, edge detection, and pose estimation to precisely control composition and structure."
 ---
 
 ControlNet gives you structural control over image generation that text prompts alone cannot provide. Instead of hoping a prompt produces the exact composition you want, you supply a reference map — an edge detection, a depth map, a pose skeleton — and ControlNet uses it as a hard spatial constraint during diffusion. The result is consistent, repeatable composition control that lets you match poses, preserve layouts, transfer depth structure, and recreate line drawings as fully rendered images.
@@ -46,7 +46,7 @@ You can download ControlNet v1.1 models from the [comfyanonymous/ControlNet-v1-1
     - Checkpoint: `dreamCreationVirtual3DECommerce_v10.safetensors` → `models/checkpoints/`
     - ControlNet: `control_v11p_sd15_scribble_fp16.safetensors` → `models/controlnet/`
 
-    ```
+    ```text
     ComfyUI/
     └── models/
         ├── checkpoints/
@@ -97,7 +97,7 @@ Use `start_percent` and `end_percent` to apply ControlNet only during part of th
 
 You can chain **Apply ControlNet** nodes to apply several structural cues simultaneously. Connect the `positive` and `negative` outputs of the first **Apply ControlNet** into the matching inputs of a second one.
 
-```
+```text
 CLIP Text Encode (pos) ──► Apply ControlNet (depth) ──► Apply ControlNet (pose) ──► KSampler
 CLIP Text Encode (neg) ──► Apply ControlNet (depth) ──► Apply ControlNet (pose) ──► KSampler
 ```
