@@ -1,0 +1,85 @@
+---
+title: "ComfyUI Interface Overview"
+sidebarTitle: "Overview"
+description: "A guided tour of the ComfyUI visual interface — workspace zones, sidebar panels, canvas controls, and how to change your display language."
+---
+
+ComfyUI presents a node-based visual workspace where you arrange, connect, and run AI generation pipelines entirely through your browser or desktop app. When you first launch ComfyUI you see a canvas full of nodes connected by coloured wires, surrounded by toolbars and collapsible panels. Every element has a purpose, and once you know the layout you can navigate and build workflows with confidence.
+
+## Workspace Zones
+
+The interface is divided into several distinct regions that stay in place while you work.
+
+![ComfyUI main interface](https://mintcdn.com/dripart/ypWEPMPDkbY_QhNi/images/interface/overview/comfyui-new-interface-main.png)
+
+| Zone | What it does |
+|------|-------------|
+| **Main Menu** | Click the ComfyUI logo to open the application menu with file operations, help links, and feature toggles. |
+| **Left Sidebar (Nav Icons)** | Icon strip that opens the Assets, Nodes, Models, Workflows, and Templates panels. |
+| **Top Bar** | Shows open workflows as tabs. Use the **+** button to create a blank workflow. |
+| **Right Controls** | Queue controls — click **Queue** (or press `Ctrl+Enter`) to run the current workflow and view pending jobs. |
+| **Login Status** | Hidden by default; appears after you sign in to use API nodes. |
+| **Canvas** | The main editing area where you place and wire up nodes. |
+| **Bottom-Right Toolbar** | Canvas navigation — toggle pan/select mode, open the minimap, and switch connection-line style. |
+
+## Left Sidebar Panels
+
+Click any icon in the left nav strip to toggle that panel open or closed.
+
+1. **Queue** — Shows all pending and completed generation jobs. Click any entry to inspect its inputs and outputs.
+2. **Node Library** — Lists every available node, including Comfy Core nodes and any custom nodes you have installed. Search by name or browse by category.
+3. **Model Library** — Displays models detected in your `ComfyUI/models` directory. Press `R` to refresh after downloading new models.
+4. **Workflows** — Lists workflows you have saved locally so you can open them with a single click.
+5. **Templates** — Built-in example workflows bundled with ComfyUI. A great starting point for any new task.
+
+## Bottom Toolbar
+
+The small toolbar at the bottom-left of the window gives you quick access to:
+
+- **Help** — Links to documentation and community support.
+- **Console** — Opens the live log panel so you can monitor server output and debug errors.
+- **Shortcuts** — Displays a cheat-sheet of keyboard shortcuts.
+- **Settings** — Opens the full settings panel (also accessible with `Ctrl+,`).
+
+## Language Support
+
+ComfyUI ships with translations for **English, Chinese, Russian, French, Japanese,** and **Korean**.
+
+To change the display language:
+
+<Steps>
+  <Step title="Open Settings">
+    Click the **gear icon** in the bottom toolbar, or press `Ctrl+,`.
+  </Step>
+  <Step title="Navigate to Locale">
+    Select the **Comfy** category, then find the **Locale** option.
+  </Step>
+  <Step title="Choose your language">
+    Pick your preferred language from the dropdown. The interface updates immediately.
+  </Step>
+</Steps>
+
+<Tip>
+  If you are on macOS, use `Cmd+,` to open Settings.
+</Tip>
+
+## Legacy Menu
+
+ComfyUI defaults to the modern interface described above. If you prefer the older floating-menu style, go to **Settings → Comfy → Menu** and set **Use new menu** to `disabled`. Note that the legacy menu supports English only.
+
+## Explore the Interface
+
+<CardGroup cols={2}>
+  <Card title="Nodes" icon="circle-nodes" href="/interface/nodes">
+    Learn how nodes work, their states, data types, and how to connect them.
+  </Card>
+  <Card title="Workflows" icon="diagram-project" href="/interface/workflows">
+    Understand how to load, save, and organise your workflows.
+  </Card>
+  <Card title="Shortcuts" icon="keyboard" href="/interface/shortcuts">
+    See every keyboard shortcut and learn how to customise them.
+  </Card>
+  <Card title="Settings" icon="gear" href="/interface/settings">
+    Explore every settings category and where each option lives.
+  </Card>
+</CardGroup>

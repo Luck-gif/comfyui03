@@ -1,0 +1,207 @@
+---
+title: "Troubleshooting ComfyUI Custom Node Problems"
+sidebarTitle: "Troubleshooting"
+description: "Diagnose and fix custom node issues in ComfyUI: import errors, missing nodes in workflows, startup failures, and conflicts between packages."
+---
+
+The vast majority of ComfyUI problems — startup crashes, broken workflows, UI glitches, and generation errors — are caused by custom nodes, not by ComfyUI itself. Before reporting a bug or spending time debugging, always confirm whether the issue disappears when all custom nodes are disabled.
+
+## Step 1: Disable all custom nodes to isolate the problem
+
+<Tabs>
+  <Tab title="Desktop">
+    Open **Settings → Server Settings** and enable **Start with custom nodes disabled**, then restart ComfyUI.
+
+    Alternatively, launch ComfyUI from the command line:
+    ```bash
+    python main.py --disable-all-custom-nodes
+    ```
+  </Tab>
+  <Tab title="Manual install">
+    Activate your virtual environment, then run:
+    ```bash
+    cd /path/to/ComfyUI
+    python main.py --disable-all-custom-nodes
+    ```
+  </Tab>
+  <Tab title="Windows Portable">
+    Open your portable folder. Copy `run_nvidia_gpu.bat` (or `run_cpu.bat`) and rename the copy to `run_disabled_nodes.bat`. Open it in Notepad and add `--disable-all-custom-nodes` to the command:
+    ```bat
+    .\python_embeded\python.exe -s ComfyUI\main.py --disable-all-custom-nodes --windows-standalone-build
+    pause
+    ```
+    Double-click the new file to start ComfyUI with all custom nodes disabled.
+  </Tab>
+</Tabs>
+
+**Interpret the result:**
+
+- ✅ **Problem is gone** — a custom node is the culprit. Continue to Step 2.
+- ❌ **Problem persists** — this is not a custom node issue. See [General Troubleshooting](/support/troubleshooting) or [contact support](/support/contact).
+
+## Step 2: Find the problematic node
+
+### Check for frontend extension conflicts first
+
+Nodes that include frontend JavaScript extensions are the most common source of UI breakage. They conflict when a ComfyUI frontend update changes an API they depend on.
+
+<Steps>
+  <Step title="Disable all third-party frontend extensions">
+    In **Settings → Extensions**, find the toggle to disable all third-party extensions and turn it on.
+  </Step>
+  <Step title="Restart ComfyUI">
+    Restart (not just reload) so the change takes full effect.
+  </Step>
+  <Step title="Test">
+    If the problem disappears, a frontend extension is the cause. Re-enable extensions one group at a time (they are grouped by their parent node package) until the problem returns. The last group you enabled contains the offending node.
+  </Step>
+</Steps>
+
+### Binary-search for the culprit node (general method)
+
+If disabling frontend extensions doesn't help, use a binary-search approach to narrow down which node package causes the issue:
+
+<Steps>
+  <Step title="Disable half your nodes">
+    In Manager, filter to **Installed**, then disable roughly half the packages using the toggle in each package's detail panel.
+  </Step>
+  <Step title="Restart and test">
+    Restart ComfyUI and check whether the problem still occurs.
+    - **Problem gone**: the culprit is in the half you just disabled. Re-enable the other half.
+    - **Problem persists**: the culprit is in the half still enabled.
+  </Step>
+  <Step title="Repeat">
+    Keep halving the candidate set until you have identified a single package.
+  </Step>
+</Steps>
+
+<Tip>
+  If you have the [comfy-cli](https://docs.comfy.org/comfy-cli/getting-started) tool installed, you can automate this process:
+  ```bash
+  comfy-cli node bisect start
+  # Test, then mark each run:
+  comfy-cli node bisect good   # problem is gone
+  comfy-cli node bisect bad    # problem still present
+  comfy-cli node bisect reset  # when done
+  ```
+</Tip>
+
+## Step 3: Fix the problematic node
+
+Once you've identified the node causing the issue, try these fixes in order:
+
+### Option 1: Update the node
+
+Open Manager, filter to **Has Update Available**, and update the problematic package. Incompatibility with a newer ComfyUI version is the most common root cause, and the node author may have already released a fix.
+
+<Steps>
+  <Step title="Open Manager">
+    Click **Manager** in the toolbar.
+  </Step>
+  <Step title="Filter and update">
+    Select the node package and click **Update** (choose a specific version from the dropdown if needed).
+  </Step>
+  <Step title="Restart and test">
+    Restart ComfyUI and confirm the problem is resolved.
+  </Step>
+</Steps>
+
+### Option 2: Disable the node permanently
+
+If no update is available or the updated version still has issues, disable the node so it doesn't block the rest of ComfyUI:
+
+<Steps>
+  <Step title="Open Manager">
+    Click **Manager**, search for the package, and click its card.
+  </Step>
+  <Step title="Disable">
+    Toggle **Enabled** off in the detail panel.
+  </Step>
+  <Step title="Restart">
+    Restart ComfyUI. The node stays installed but is not loaded.
+  </Step>
+</Steps>
+
+### Option 3: Uninstall the node
+
+If you no longer need the functionality, uninstall the package entirely:
+
+<Steps>
+  <Step title="Open Manager">
+    Find the package and click its card.
+  </Step>
+  <Step title="Uninstall">
+    Click **Uninstall** in the detail panel and confirm.
+  </Step>
+  <Step title="Restart">
+    Restart ComfyUI to complete removal.
+  </Step>
+</Steps>
+
+### Option 4: Report the issue to the node author
+
+If the node is actively maintained, open an issue on its GitHub repository and include:
+
+- Your ComfyUI version (found in **Settings → About**)
+- The full error message from the startup log or console
+- Steps to reproduce the problem
+- Your operating system and GPU
+
+## Common symptoms and causes
+
+<Accordion title="Import error on startup">
+  **Symptom:** The startup log shows `Failed to import <node-name>` or similar.
+
+  **Causes:**
+  - A Python dependency the node requires is missing or the wrong version.
+  - Another node installed a conflicting package version (e.g., `torch==2.4.1` vs. `torch>=2.4.2`).
+  - The node requires an extra wheel (such as a CUDA-specific binary) that wasn't installed automatically.
+
+  **Fix:** Update the node via Manager. If that doesn't help, check the node's README for additional installation requirements and install them manually.
+</Accordion>
+
+<Accordion title="Node shows as missing in a loaded workflow">
+  **Symptom:** After loading a workflow, some nodes appear red or show a "missing" badge even after you've installed the package.
+
+  **Causes:**
+  - The node package failed to import at startup (see the import error above).
+  - The node was installed in the wrong directory or with the wrong folder name.
+  - ComfyUI hasn't been restarted since installation.
+
+  **Fix:** Check the startup log for import errors, verify the package is in `ComfyUI/custom_nodes/` with the correct folder structure, then restart ComfyUI.
+</Accordion>
+
+<Accordion title="UI is broken, blank, or elements are misaligned">
+  **Symptom:** The ComfyUI interface shows a white/blank screen, node connections don't render, or UI elements are in the wrong position.
+
+  **Cause:** Almost always a frontend JavaScript extension conflict with the current ComfyUI frontend version.
+
+  **Fix:** Disable all third-party frontend extensions in **Settings → Extensions**, restart, and confirm the UI recovers. Then re-enable extensions one group at a time to find the offender. Update the offending node or report the issue to its author.
+</Accordion>
+
+<Accordion title="Workflow stops executing without a clear error">
+  **Symptom:** Clicking Queue Prompt does nothing, the progress bar hangs, or the workflow fails silently.
+
+  **Fix:** Open the browser console (F12 → Console tab) and look for JavaScript errors. These often point to a frontend extension that is intercepting workflow execution. Disable third-party extensions and test again.
+</Accordion>
+
+<Accordion title="Conflicts between two installed nodes">
+  **Symptom:** Everything worked until you installed a second node, and now both behave incorrectly.
+
+  **Cause:** The two nodes depend on different versions of the same Python package.
+
+  **Fix:** Check the `requirements.txt` of both nodes. Try updating both nodes via Manager. If the conflict persists, you may need to choose one node over the other, or ask the authors to resolve the dependency conflict.
+</Accordion>
+
+## Getting more help
+
+If you've confirmed the issue is not caused by a custom node, or if you need further assistance:
+
+<CardGroup cols={2}>
+  <Card title="General Troubleshooting" href="/support/troubleshooting" icon="circle-question">
+    Covers startup failures, performance issues, and hardware-specific problems.
+  </Card>
+  <Card title="Contact Support" href="/support/contact" icon="headset">
+    Report bugs or get help from the ComfyUI community and team.
+  </Card>
+</CardGroup>

@@ -1,0 +1,313 @@
+---
+title: "ComfyUI Troubleshooting Guide: Fix Common Issues"
+sidebarTitle: "Troubleshooting"
+description: "Fix the most common ComfyUI problems: startup failures, generation errors, slow performance, installation issues, Linux library errors, and hardware tips."
+---
+
+Most ComfyUI issues fall into a handful of categories. Work through the section that matches your symptom, and check [custom node troubleshooting](/custom-nodes/troubleshooting) first if you have any third-party nodes installed — the majority of user-reported problems turn out to be caused by a custom node rather than ComfyUI itself.
+
+<Note>
+  Before digging into detailed steps, try the quick fix: disable all custom nodes by starting ComfyUI with `--disable-all-custom-nodes` and test again. If the problem disappears, a custom node is the cause. See [Custom Node Troubleshooting](/custom-nodes/troubleshooting) to identify which one.
+</Note>
+
+## ComfyUI won't start
+
+**Symptoms:** The application crashes immediately, shows a black screen, or fails to load in the browser.
+
+**Quick fixes:**
+
+1. **Check system requirements** — confirm your hardware meets the [minimum requirements](https://docs.comfy.org/installation/system_requirements). ComfyUI Desktop on Windows requires an NVIDIA GPU with CUDA; for AMD or other GPUs use the portable or manual install.
+2. **Update GPU drivers** — download the latest drivers from [NVIDIA](https://www.nvidia.com/drivers), [AMD](https://www.amd.com/support), or [Intel](https://www.intel.com/content/www/us/en/download-center/home.html) and restart your machine.
+3. **Disable custom nodes** — start ComfyUI with `python main.py --disable-all-custom-nodes` to rule out a node causing the crash.
+4. **Check the console / log** — look for Python tracebacks or `ImportError` messages that point to the root cause.
+
+## Generation fails or produces errors
+
+**Symptoms:** A "Prompt execution failed" dialog appears with a **Show Report** button; the workflow stops mid-run.
+
+<Steps>
+  <Step title="Click Show Report">
+    Read the error message. It usually names the specific node and the exact problem.
+  </Step>
+  <Step title="Check for custom node issues">
+    Follow the [custom node troubleshooting guide](/custom-nodes/troubleshooting) to rule out a broken or outdated node.
+  </Step>
+  <Step title="Verify your model files">
+    Confirm the models your workflow references are in the correct subdirectories under `ComfyUI/models/`. See the model paths section below for details.
+  </Step>
+  <Step title="Free up VRAM">
+    Close other GPU-accelerated applications (games, other AI tools, video editors) and try again.
+  </Step>
+</Steps>
+
+## Performance is slow
+
+**Symptoms:** Generation takes much longer than expected, the system freezes, or you see out-of-memory errors.
+
+**Quick fixes:**
+
+1. Reduce image resolution or batch size.
+2. Close other applications using the GPU or RAM.
+3. Use the performance flags below.
+
+### Performance flags
+
+<Tabs>
+  <Tab title="Low VRAM">
+    ```bash
+    # Use CPU for text encoders, keep UNet on GPU
+    python main.py --lowvram
+
+    # Move everything off GPU when not needed
+    python main.py --novram
+
+    # CPU-only mode (very slow — last resort)
+    python main.py --cpu
+    ```
+  </Tab>
+  <Tab title="Speed optimizations">
+    ```bash
+    # Disable image previews (saves VRAM and processing)
+    python main.py --preview-method none
+
+    # Use PyTorch's built-in cross-attention (good fallback)
+    python main.py --use-pytorch-cross-attention
+
+    # Use Flash Attention (faster on supported hardware)
+    python main.py --use-flash-attention
+
+    # Async weight offloading
+    python main.py --async-offload
+    ```
+  </Tab>
+  <Tab title="Memory management">
+    ```bash
+    # Reserve VRAM for OS (in GB)
+    python main.py --reserve-vram 2
+
+    # Cache strategies
+    python main.py --cache-none       # Less memory, slower
+    python main.py --cache-lru 10     # Cache 10 results, faster
+    python main.py --cache-classic    # Aggressive caching (legacy)
+
+    # Move models to SSD if loading is slow
+    # NVMe > SATA SSD > HDD
+    ```
+  </Tab>
+</Tabs>
+
+## Installation problems
+
+### Desktop app issues
+
+<Tabs>
+  <Tab title="Windows">
+    - **Unsupported device**: ComfyUI Desktop for Windows only supports NVIDIA GPUs with CUDA. For AMD or other GPUs, use the [portable build](https://docs.comfy.org/installation/comfyui_portable_windows) or [manual install](https://docs.comfy.org/installation/manual_install).
+    - **Installation failed**: Run the installer as Administrator and confirm at least 15 GB of free disk space.
+    - **Download fails**: Check the mirror settings in the installer.
+    - **Missing models after migration**: Models are linked, not copied. Verify your model paths are correct after migration.
+  </Tab>
+  <Tab title="macOS">
+    - **"Application is damaged"**: Go to **System Settings → Privacy & Security** and allow the application to run.
+    - **Performance issues**: Grant **Full Disk Access** to ComfyUI in Privacy settings.
+    - **Crashes**: Open the **Console** app and search for ComfyUI crash reports to get a traceback.
+  </Tab>
+  <Tab title="Linux">
+    - **Missing libraries**: Use your package manager to install required system dependencies.
+    - **LD_LIBRARY_PATH errors**: See the dedicated section below.
+  </Tab>
+</Tabs>
+
+### Manual install issues
+
+**Python version problems:**
+
+```bash
+# Verify Python version — 3.9+ required, 3.12 recommended
+python --version
+
+# Create a clean virtual environment
+python -m venv comfyui_env
+source comfyui_env/bin/activate    # Linux / macOS
+comfyui_env\Scripts\activate       # Windows
+```
+
+**Package installation failures:**
+
+```bash
+# Upgrade pip first
+python -m pip install --upgrade pip
+
+# Install ComfyUI dependencies
+pip install -r requirements.txt
+
+# NVIDIA GPU (CUDA 13.0)
+pip install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu130
+
+# AMD GPU (Linux, ROCm 7.2)
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/rocm7.2
+```
+
+<Note>
+  PyTorch release versions move quickly. If the commands above fail, check the [PyTorch installation matrix](https://pytorch.org/get-started/locally/) or the [ROCm site](https://rocm.docs.amd.com) for the current recommended install command.
+</Note>
+
+### Linux: LD_LIBRARY_PATH errors
+
+**Common symptoms:**
+
+- `libcuda.so.1: cannot open shared object file`
+- `libnccl.so: cannot open shared object file`
+- `ImportError: libnvinfer.so.X: cannot open shared object file`
+
+**Fix for virtual environments:**
+
+```bash
+# Find your site-packages path
+PYTHON_PATH=$(python -c "import site; print(site.getsitepackages()[0])")
+
+# Add NVIDIA library paths
+export LD_LIBRARY_PATH=$PYTHON_PATH/nvidia/nvjitlink/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=$PYTHON_PATH/nvidia/cuda_runtime/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=$PYTHON_PATH/nvidia/cublas/lib:$LD_LIBRARY_PATH
+```
+
+**Make it permanent (virtual environment):**
+
+```bash
+echo 'export LD_LIBRARY_PATH=$VIRTUAL_ENV/lib/python*/site-packages/nvidia/nvjitlink/lib:$LD_LIBRARY_PATH' \
+  >> $VIRTUAL_ENV/bin/activate
+```
+
+**Make it permanent (conda):**
+
+```bash
+conda env config vars set \
+  LD_LIBRARY_PATH=$CONDA_PREFIX/lib/python*/site-packages/nvidia/nvjitlink/lib:$LD_LIBRARY_PATH
+```
+
+**Verify CUDA is reachable after setting the path:**
+
+```bash
+python -c "import torch; print('CUDA available:', torch.cuda.is_available())"
+```
+
+## Hardware-specific issues
+
+<Accordion title="NVIDIA GPU">
+  **"Torch not compiled with CUDA enabled":**
+
+  ```bash
+  # Uninstall the CPU-only torch
+  pip uninstall torch torchvision torchaudio
+
+  # Reinstall with CUDA 13.0
+  pip install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu130
+
+  # Verify
+  python -c "import torch; print(torch.cuda.is_available())"
+  ```
+
+  **GPU not detected:**
+
+  ```bash
+  # Check GPU visibility
+  nvidia-smi
+
+  # Check driver and CUDA compatibility
+  nvidia-smi --query-gpu=driver_version --format=csv
+  ```
+</Accordion>
+
+<Accordion title="AMD GPU (ROCm — Linux only)">
+  **Install ROCm-compatible PyTorch:**
+
+  ```bash
+  # Stable (ROCm 7.2)
+  pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/rocm7.2
+  ```
+
+  **Unsupported GPU (RDNA2 or older):**
+
+  ```bash
+  # For RX 6700, 6600, and similar
+  HSA_OVERRIDE_GFX_VERSION=10.3.0 python main.py
+
+  # For RX 7600 (RDNA3)
+  HSA_OVERRIDE_GFX_VERSION=11.0.0 python main.py
+  ```
+
+  **Performance tuning:**
+
+  ```bash
+  # Enable tunable operations (slower first run, faster after)
+  PYTORCH_TUNABLEOP_ENABLED=1 python main.py
+  ```
+</Accordion>
+
+<Accordion title="Apple Silicon (M1 / M2 / M3)">
+  **Check MPS availability:**
+
+  ```bash
+  python -c "import torch; print(torch.backends.mps.is_available())"
+  ```
+
+  ComfyUI uses the MPS backend automatically when available. If MPS causes issues:
+
+  ```bash
+  # Force CPU mode
+  python main.py --cpu
+  ```
+
+  For the latest Apple Silicon PyTorch builds, follow [Apple's official guide](https://developer.apple.com/metal/pytorch/).
+</Accordion>
+
+<Accordion title="Intel GPU">
+  **Native PyTorch XPU support (Windows / Linux):**
+
+  ```bash
+  pip install --pre torch torchvision torchaudio \
+    --index-url https://download.pytorch.org/whl/nightly/xpu
+  python main.py
+  ```
+
+  **Intel Extension for PyTorch (Arc A-series):**
+
+  ```bash
+  conda install libuv
+  pip install torch==2.3.1.post0+cxx11.abi \
+    torchvision==0.18.1.post0+cxx11.abi \
+    torchaudio==2.3.1.post0+cxx11.abi \
+    intel-extension-for-pytorch==2.3.110.post0+xpu \
+    --extra-index-url https://pytorch-extension.intel.com/release-whl/stable/xpu/us/
+  ```
+</Accordion>
+
+## How to report a bug
+
+Before filing an issue, confirm the problem occurs with **all custom nodes disabled** and on a default workflow.
+
+**Include this information in your report:**
+
+1. **System info:** operating system, ComfyUI version (Settings → About), Python version, PyTorch version, GPU model and driver version, and installation method.
+2. **Full error text:** copy the complete traceback from the terminal or browser console (F12 → Console).
+3. **Steps to reproduce:** the exact workflow JSON and the steps that trigger the problem.
+4. **Recent changes:** any updates or new node installations made before the problem appeared.
+
+**Where to file the report:**
+
+| Problem area | Repository |
+|---|---|
+| ComfyUI core / backend | [github.com/Comfy-Org/ComfyUI/issues](https://github.com/Comfy-Org/ComfyUI/issues) |
+| UI / frontend issues | [github.com/Comfy-Org/ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues) |
+| Desktop app | [github.com/Comfy-Org/desktop/issues](https://github.com/Comfy-Org/desktop/issues) |
+| Custom node | The node's own GitHub repository |
+
+## Community resources
+
+Can't find your answer here? The ComfyUI community is active and helpful:
+
+- **Forum:** [forum.comfy.org](https://forum.comfy.org)
+- **Discord:** [discord.com/invite/comfyorg](https://discord.com/invite/comfyorg)
+- **Reddit:** [r/comfyui](https://reddit.com/r/comfyui)
+- **YouTube:** [youtube.com/@comfyorg](https://www.youtube.com/@comfyorg)

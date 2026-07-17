@@ -1,0 +1,69 @@
+---
+title: "ComfyUI Developer Hub — Integration Overview"
+sidebarTitle: "Overview"
+description: "Choose your ComfyUI integration path: Cloud API for hosted inference, Server API for self-hosted control, or Custom Nodes to extend the platform."
+---
+
+ComfyUI is a modular generative AI inference engine built around a node-based graph execution model. Whether you want to call it as a managed API service, run it on your own hardware, or extend it with new capabilities, ComfyUI exposes every layer of its execution stack to developers.
+
+## Three integration paths
+
+Pick the path that matches your infrastructure requirements and level of control.
+
+<CardGroup cols={2}>
+  <Card title="Cloud API" icon="cloud" href="/developers/cloud/overview">
+    Run ComfyUI workflows on Comfy's hosted GPU infrastructure via REST API. No hardware provisioning, no model management — submit a workflow JSON and receive results.
+  </Card>
+  <Card title="ComfyUI Server API" icon="server" href="https://docs.comfy.org/development/comfyui-server/api-examples">
+    Run ComfyUI on your own machine and expose it as a local or network API endpoint. Full control over hardware, models, and execution environment.
+  </Card>
+  <Card title="Custom Nodes" icon="puzzle-piece" href="https://docs.comfy.org/custom-nodes/overview">
+    Extend ComfyUI's node graph with your own Python backend logic and JavaScript UI components. Package and publish nodes to the Comfy Registry for the community.
+  </Card>
+  <Card title="Agent Tools / MCP" icon="robot" href="https://docs.comfy.org/agent-tools">
+    Connect AI agents to ComfyUI via the Model Context Protocol. Use Cloud MCP for a hosted endpoint or Local MCP with the Comfy CLI for self-hosted scenarios.
+  </Card>
+</CardGroup>
+
+## Comparing the API options
+
+| | Cloud API | ComfyUI Server API |
+|---|---|---|
+| **Where it runs** | Comfy-hosted GPUs | Your machine |
+| **GPU management** | None required | Self-managed |
+| **Model management** | Pre-installed by Comfy | You download and manage |
+| **Authentication** | `X-API-Key` header | None (local) or API Key (Partner Nodes) |
+| **Base URL** | `https://cloud.comfy.org` | Your server (e.g. `http://localhost:8188`) |
+| **Pricing** | Subscription (Standard / Creator / Pro) | Free — your own compute |
+
+<Note>
+  Both the Cloud API and the ComfyUI Server API use **the same workflow JSON format**. You can design and test a workflow locally using the ComfyUI frontend, export it in API format, and submit it to the Cloud API without any changes.
+</Note>
+
+## Develop locally, deploy to cloud
+
+The workflow format is fully portable. Your typical development loop looks like this:
+
+1. Build and iterate on your workflow in the ComfyUI frontend.
+2. Export it via **Workflow menu → Export (API Format)** to get the API-compatible JSON.
+3. Test it against your local ComfyUI server at `http://localhost:8188/api/prompt`.
+4. Switch the base URL to `https://cloud.comfy.org` and add your `X-API-Key` header to run on managed cloud infrastructure.
+
+See [Workflow API Format](/developers/workflow-api-format) for details on the JSON structure and how to modify parameters programmatically before submission.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="API Options" icon="table-columns" href="/developers/api-options">
+    Full side-by-side comparison of Cloud API vs ComfyUI Server API.
+  </Card>
+  <Card title="Workflow Format" icon="code" href="/developers/workflow-api-format">
+    Understand the node graph JSON structure and how to export it from the frontend.
+  </Card>
+  <Card title="Cloud API Overview" icon="cloud" href="/developers/cloud/overview">
+    Subscription requirements, credits, concurrency limits, and endpoint categories.
+  </Card>
+  <Card title="Authentication" icon="key" href="/developers/cloud/authentication">
+    Generate an API key and authenticate your first Cloud API request.
+  </Card>
+</CardGroup>

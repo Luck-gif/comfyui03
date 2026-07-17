@@ -1,0 +1,75 @@
+---
+title: "ComfyUI API Options: Cloud vs Server Compared"
+sidebarTitle: "API Options"
+description: "Compare the Comfy Cloud API and the ComfyUI Server API across hosting, auth, pricing, and use cases to choose the right integration path."
+---
+
+ComfyUI gives you two API paths: the managed **Cloud API**, where Comfy runs your workflows on hosted infrastructure, and the **ComfyUI Server API**, where you operate your own ComfyUI process and call it directly. Both accept the same workflow JSON format, so the choice is really about where the compute lives and how much operational responsibility you want.
+
+## Side-by-side comparison
+
+| | **Cloud API** | **ComfyUI Server API** |
+|---|---|---|
+| **Where it runs** | Comfy-hosted GPUs | Your own machine or server |
+| **GPU management** | None — fully managed | Self-managed hardware |
+| **Models** | Pre-installed and maintained by Comfy | You download and manage all models |
+| **Authentication** | `X-API-Key` request header | None (local); API Key for Partner Nodes |
+| **Base URL** | `https://cloud.comfy.org` | Your server, e.g. `http://localhost:8188` |
+| **Protocol** | REST + WebSocket | REST + WebSocket |
+| **Pricing** | Subscription (Standard, Creator, or Pro) | Free — uses your own compute |
+| **Concurrent jobs** | 1–5 depending on plan | Unlimited (hardware permitting) |
+| **Best for** | Quick integration, no infrastructure overhead | Full control, custom models, custom hardware |
+
+## Shared workflow format
+
+The single most important thing to understand about both APIs is that **they accept identical workflow JSON**. The format is exported from the ComfyUI frontend under **Workflow menu → Export (API Format)**. Once you have that file, you can submit it to either API by changing only the base URL and authentication header.
+
+<Tip>
+  Build your workflow in the ComfyUI frontend, export it in API format, and test it locally with the Server API first. When you're satisfied, switch to the Cloud API by updating the base URL and adding your `X-API-Key` — no other changes needed.
+</Tip>
+
+## Exporting a workflow for API use
+
+<Steps>
+  <Step title="Open your workflow in the ComfyUI frontend">
+    Launch ComfyUI and load or build the workflow you want to call programmatically.
+  </Step>
+  <Step title="Open the Workflow menu">
+    Click the **Workflow** menu in the top navigation bar of the frontend.
+  </Step>
+  <Step title="Choose Export (API Format)">
+    Select **Export (API Format)** to download a `.json` file that contains only the node graph data, without any UI layout metadata.
+  </Step>
+  <Step title="Use the JSON in your code">
+    Load the file in your application, optionally modify parameters like seeds or prompt text, and POST it to `/api/prompt` on either backend.
+  </Step>
+</Steps>
+
+<Note>
+  If you don't see the **Export (API Format)** option, enable **Dev Mode** in **Settings → Developer Settings → Enable Dev Mode**. This unlocks additional export and debugging tools in the frontend.
+</Note>
+
+## Choosing the right API
+
+**Use the Cloud API when:**
+- You don't have access to a GPU or don't want to manage one.
+- You're building a production application and want reliability without operational overhead.
+- You need pre-installed access to popular models without downloading them yourself.
+- You want to scale to multiple concurrent jobs (up to 5 with a Pro subscription).
+
+**Use the ComfyUI Server API when:**
+- You need full control over which models are installed and how they're configured.
+- You're working with proprietary or fine-tuned models that aren't available in the cloud.
+- You want to run workflows at no per-use cost on your own hardware.
+- You need to iterate quickly on custom node development in a local environment.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workflow Format" icon="code" href="/developers/workflow-api-format">
+    Deep dive into the API workflow JSON structure, node references, and dynamic parameter modification.
+  </Card>
+  <Card title="Cloud API Overview" icon="cloud" href="/developers/cloud/overview">
+    Subscription tiers, credit consumption, concurrency limits, and available endpoint categories.
+  </Card>
+</CardGroup>

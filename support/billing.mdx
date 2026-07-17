@@ -1,0 +1,158 @@
+---
+title: "Comfy Cloud Billing, Subscriptions, and Credits"
+sidebarTitle: "Billing"
+description: "Manage your Comfy Cloud subscription, understand credit tiers, update payment methods, view invoices, and learn about prepaid credit top-ups."
+---
+
+Comfy Cloud offers subscription plans that include monthly generation credits, plus optional prepaid top-up credits for heavier usage. All billing is handled through [Stripe](https://stripe.com), a PCI-compliant payment processor. Comfy never stores your full card details.
+
+## Subscription plans
+
+Visit [comfy.org/cloud/pricing](https://www.comfy.org/cloud/pricing) for the latest plan details and pricing. Plans are designed for different usage levels, from casual exploration up to professional production workloads.
+
+| Plan | Description |
+|---|---|
+| **Free** | Get started with a limited monthly credit allowance at no cost. |
+| **Standard** | A step up for regular users with more monthly credits. |
+| **Creator** | For active creators who generate frequently. |
+| **Pro** | Maximum monthly credits for power users and production use. |
+
+Each plan renews automatically on the same day each month. You can cancel at any time and keep access until the end of the current billing period.
+
+## Subscribing
+
+<Steps>
+  <Step title="Go to the pricing page">
+    Visit [comfy.org/cloud/pricing](https://www.comfy.org/cloud/pricing) and review the available plans.
+  </Step>
+  <Step title="Log in">
+    Click **Subscribe** and sign in to your Comfy account if prompted.
+  </Step>
+  <Step title="Choose a plan">
+    Select the plan that fits your usage.
+  </Step>
+  <Step title="Complete checkout">
+    You'll be taken to a Stripe-hosted checkout page. Enter your payment details and confirm.
+  </Step>
+</Steps>
+
+### Applying a promo code
+
+If you have a promotional code, you can apply it during checkout:
+
+<Steps>
+  <Step title="Click Add promo code">
+    On the Stripe checkout page, click **Add promo code** to reveal the input field.
+  </Step>
+  <Step title="Enter and apply your code">
+    Type the code and click **Apply**. The page will update to show your discounted price.
+  </Step>
+  <Step title="Complete payment">
+    Confirm and pay the discounted amount. The discount applies immediately.
+  </Step>
+</Steps>
+
+<Note>
+  Promo codes may have expiration dates or usage limits. Review the terms of your code before applying.
+</Note>
+
+## Changing your plan
+
+To upgrade or downgrade your subscription:
+
+<Steps>
+  <Step title="Go to Plan & Credits">
+    Log in to [cloud.comfy.org](https://cloud.comfy.org), open the settings menu, and select **Plan & Credits**.
+  </Step>
+  <Step title="Click Manage subscription">
+    This opens the Stripe billing portal.
+  </Step>
+  <Step title="Select a new plan">
+    Choose your desired plan and confirm the change. Upgrades take effect immediately; downgrades take effect at the next billing cycle.
+  </Step>
+</Steps>
+
+## Canceling your subscription
+
+<Steps>
+  <Step title="Open Plan & Credits">
+    Log in to [cloud.comfy.org](https://cloud.comfy.org), go to settings, and click **Plan & Credits**.
+  </Step>
+  <Step title="Click Manage subscription">
+    You'll be redirected to the Stripe billing portal.
+  </Step>
+  <Step title="Click Cancel subscription">
+    Click **Cancel subscription** and confirm.
+  </Step>
+</Steps>
+
+<Note>
+  After canceling, your subscription stays active until the end of the current billing period. You won't be charged again after that, and you can resubscribe at any time.
+</Note>
+
+## Payment methods
+
+Comfy uses Stripe for all payments. The following methods are accepted:
+
+**Credit and debit cards:**
+- Visa
+- Mastercard
+- American Express
+
+**Digital wallets:**
+- Google Pay
+- Link
+
+**Other methods (one-time purchases in USD only):**
+- Alipay
+- WeChat Pay (availability varies by region — check [Stripe's WeChat Pay docs](https://docs.stripe.com/payments/wechat-pay#get-started) for supported countries)
+
+<Note>
+  Alipay and WeChat Pay are not available for recurring subscriptions. To use them, select **USD** as your currency at checkout first — the options will appear once you do.
+</Note>
+
+All payment data is encrypted and processed to PCI Level 1 standards. Comfy does not store full card numbers on its servers.
+
+## Prepaid credit top-ups
+
+In addition to the monthly credits included with your plan, you can purchase prepaid credits at any time to cover extra usage.
+
+- Top-up credits are available from your account dashboard.
+- Credits expire **one year** after purchase.
+- **Credits are non-refundable.** If you were charged due to a technical error on our side, contact [support.comfy.org](https://support.comfy.org) and we'll review your case.
+
+## Viewing payment history and invoices
+
+<Steps>
+  <Step title="Open User Settings">
+    Log in to ComfyUI, open the personal menu, and click **User Settings**.
+  </Step>
+  <Step title="Go to Credits">
+    Select the **Credits** tab in the settings panel.
+  </Step>
+  <Step title="Click Invoice History">
+    This opens the Stripe billing portal where you can see all past payments and download PDF invoices.
+  </Step>
+</Steps>
+
+<Tip>
+  Make sure your billing information (name, address) is up to date before generating invoices. You can update it via the Stripe portal before downloading a new invoice.
+</Tip>
+
+## Unsuccessful payments
+
+If a payment fails, Stripe will retry the charge automatically on subsequent days. To avoid a service interruption:
+
+<Steps>
+  <Step title="Update your payment method">
+    Log in to [cloud.comfy.org](https://cloud.comfy.org), go to **Plan & Credits → Manage subscription**, and update your card or payment method in the Stripe portal.
+  </Step>
+  <Step title="Confirm sufficient funds">
+    Make sure your card has enough available credit or funds to cover the subscription amount.
+  </Step>
+  <Step title="Contact your bank if needed">
+    Some banks block international or digital transactions by default. Contact your card issuer to authorize the charge.
+  </Step>
+</Steps>
+
+If you need help with a billing issue, visit [support.comfy.org](https://support.comfy.org).

@@ -1,0 +1,68 @@
+---
+title: "ComfyUI Workflows — Build and Manage Pipelines"
+sidebarTitle: "Workflows"
+description: "Learn what a ComfyUI workflow is, how to load and save workflows, use built-in templates, and package nodes into reusable subgraphs."
+---
+
+A workflow is a connected graph of nodes that defines a complete AI generation pipeline. When you run a workflow, ComfyUI executes each node in dependency order — passing data along the wires until the final output node delivers your generated image, video, or other media. Workflows are the core unit of work in ComfyUI: every generation you do is driven by a workflow, and every workflow you create can be saved, shared, and reloaded at any time.
+
+## How Workflows Are Saved
+
+ComfyUI automatically embeds the full workflow JSON into the metadata of every image it generates. This means the PNG or JPEG file you download **is** the workflow — you can hand it to anyone and they can drag it straight into ComfyUI to reproduce the exact same pipeline.
+
+Workflows are also saved as standalone `.json` files when you use **Ctrl+S** (or **Cmd+S** on macOS). JSON files are tiny, human-readable, and easy to version-control or share without attaching a generated image.
+
+## Loading a Workflow
+
+There are three ways to load a workflow:
+
+<Steps>
+  <Step title="Drag an image onto the canvas">
+    Drag any ComfyUI-generated image (PNG or JPEG with embedded metadata) directly onto the canvas. ComfyUI reads the workflow from the file's metadata and reconstructs the full node graph.
+  </Step>
+  <Step title="Use the File menu">
+    Click the **ComfyUI logo** to open the main menu, then choose **Workflow → Open** (shortcut: `Ctrl+O` / `Cmd+O`). Select a `.json` workflow file or an image with embedded workflow data.
+  </Step>
+  <Step title="Browse Workflow Templates">
+    Open the **Templates** panel from the left sidebar, or go to **Workflow → Browse Workflow Templates** in the main menu. Click any template to load it instantly onto your canvas.
+  </Step>
+</Steps>
+
+<Note>
+  If a loaded workflow contains nodes you haven't installed, those nodes will appear in the **Missing** state. Use [ComfyUI Manager](https://docs.comfy.org/manager/overview) to install the required custom node packages.
+</Note>
+
+## Saving a Workflow
+
+<Steps>
+  <Step title="Save as JSON">
+    Press **Ctrl+S** (Windows/Linux) or **Cmd+S** (macOS). ComfyUI saves the workflow to a `.json` file in your browser's download folder (or prompts for a location in the desktop app).
+  </Step>
+  <Step title="Embed in output image">
+    ComfyUI does this automatically. Every image produced by a **Save Image** node has the workflow embedded in its metadata. You don't need to do anything extra.
+  </Step>
+</Steps>
+
+<Tip>
+  Give your workflows descriptive names. In the desktop app, workflow tabs show the filename — clear names make it much easier to manage multiple open workflows.
+</Tip>
+
+## Workflow Templates
+
+ComfyUI ships with a curated set of built-in workflow templates that cover common use cases: text-to-image, image-to-image, inpainting, upscaling, and more. Templates use only Comfy Core nodes and automatically prompt you to download any required models.
+
+Access templates from:
+- The **Templates** panel in the left sidebar.
+- The main menu: **Workflow → Browse Workflow Templates**.
+
+## Multiple Open Workflows
+
+The top bar displays your open workflows as tabs. Click the **+** button to create a blank workflow alongside the ones already open. Switch between them by clicking their tabs. Each workflow maintains its own independent queue state.
+
+## Subgraphs
+
+You can package any set of nodes into a **subgraph** — a single collapsed node that hides internal complexity and can be reused across workflows. Subgraphs are a powerful tool for building modular, maintainable pipelines.
+
+<Note>
+  For full details on creating, editing, publishing, and nesting subgraphs, see the [Nodes page](/interface/nodes#subgraphs).
+</Note>

@@ -1,0 +1,126 @@
+---
+title: "Using ControlNet in ComfyUI"
+sidebarTitle: "ControlNet"
+description: "Guide image generation with ControlNet in ComfyUI. Use depth maps, edge detection, and pose estimation to precisely control composition, structure, and pose."
+---
+
+ControlNet gives you structural control over image generation that text prompts alone cannot provide. Instead of hoping a prompt produces the exact composition you want, you supply a reference map — an edge detection, a depth map, a pose skeleton — and ControlNet uses it as a hard spatial constraint during diffusion. The result is consistent, repeatable composition control that lets you match poses, preserve layouts, transfer depth structure, and recreate line drawings as fully rendered images.
+
+Originally proposed by [Lvmin Zhang and Maneesh Agrawala (2023)](https://arxiv.org/abs/2302.05543), ControlNet works by conditioning a copy of the UNet encoder on your structural input, injecting that structure into the generation process at every denoising step.
+
+## How ControlNet Works
+
+You feed the model two inputs simultaneously: your text prompt (for content and style) and a preprocessed structural image (for spatial layout). The `strength` parameter controls how heavily the structural input overrides the model's natural tendencies. At `strength = 1.0`, the output closely follows the reference structure; at lower values, the model has more creative freedom while still being guided.
+
+## Common Preprocessors
+
+Different ControlNet models expect different types of structural input. Each preprocessor transforms a regular image into the map format that the corresponding model understands.
+
+| Preprocessor | Output | Use Case |
+|---|---|---|
+| **Canny** | Edge detection map | Preserve outlines, line art, architecture |
+| **Depth** | Depth estimation map | Preserve 3D spatial layout, foreground/background separation |
+| **OpenPose** | Human skeleton keypoints | Match body poses, replicate gestures |
+| **Scribble** | Simplified sketch | Rough layout control from hand-drawn input |
+| **Lineart** | Clean line art | Coloring and rendering line drawings |
+| **Normal Map** | Surface normals | Lighting and material consistency |
+
+<Note>
+ComfyUI's core nodes include a Canny preprocessor, but most preprocessors require a custom node pack. Install [ComfyUI ControlNet Aux](https://github.com/Fannovel16/comfyui_controlnet_aux) or [ComfyUI-Advanced-ControlNet](https://github.com/Kosinkadink/ComfyUI-Advanced-ControlNet) via ComfyUI Manager for the full preprocessor library.
+</Note>
+
+## Prerequisites
+
+- A base checkpoint in `ComfyUI/models/checkpoints/`
+- A ControlNet model in `ComfyUI/models/controlnet/`
+- A preprocessed reference image (or a raw image + a preprocessor node)
+
+You can download ControlNet v1.1 models from the [comfyanonymous/ControlNet-v1-1_fp16_safetensors](https://huggingface.co/comfyanonymous/ControlNet-v1-1_fp16_safetensors/tree/main) HuggingFace repository. Place the downloaded `.safetensors` file in `ComfyUI/models/controlnet/`.
+
+## Building a ControlNet Workflow
+
+<Steps>
+  <Step title="Install models">
+    Download the ControlNet model for your desired preprocessor type. For example, for scribble/sketch control:
+
+    - Checkpoint: `dreamCreationVirtual3DECommerce_v10.safetensors` → `models/checkpoints/`
+    - ControlNet: `control_v11p_sd15_scribble_fp16.safetensors` → `models/controlnet/`
+
+    ```
+    ComfyUI/
+    └── models/
+        ├── checkpoints/
+        │   └── dreamCreationVirtual3DECommerce_v10.safetensors
+        └── controlnet/
+            └── control_v11p_sd15_scribble_fp16.safetensors
+    ```
+  </Step>
+
+  <Step title="Prepare your reference image">
+    Either upload a pre-processed structural image (e.g. an edge map you created externally) using a **Load Image** node, or add a preprocessor node (e.g. **Canny**, **Depth Anything**, **DWPose**) to process a regular photo in-workflow. The preprocessor outputs the structural map automatically.
+  </Step>
+
+  <Step title="Load the ControlNet model">
+    Add a **Load ControlNet Model** node to your canvas. Select your ControlNet file from the dropdown. ComfyUI lists every model in `models/controlnet/`.
+  </Step>
+
+  <Step title="Add the Apply ControlNet node">
+    Add an **Apply ControlNet** node. Connect its inputs:
+
+    - `positive` ← from your **CLIP Text Encode (Positive)** node
+    - `negative` ← from your **CLIP Text Encode (Negative)** node
+    - `control_net` ← from **Load ControlNet Model**
+    - `image` ← from **Load Image** (your preprocessed reference map)
+    - `vae` ← from your **Load VAE** node
+
+    The node outputs modified `positive` and `negative` conditioning that carry the structural constraint.
+  </Step>
+
+  <Step title="Connect to KSampler and run">
+    Connect the `positive` and `negative` outputs of **Apply ControlNet** to your **KSampler**. Connect your checkpoint `MODEL` to the KSampler as usual. Press **Queue** (`Ctrl+Enter`) to generate.
+  </Step>
+</Steps>
+
+## Apply ControlNet Node — Parameter Reference
+
+| Parameter | Effect |
+|---|---|
+| `strength` | How strongly the structural reference guides the output. `1.0` = maximum guidance; `0.5` = subtle influence. |
+| `start_percent` | The diffusion step percentage at which ControlNet guidance begins (0.0 = from the very start). |
+| `end_percent` | The diffusion step percentage at which ControlNet guidance stops (1.0 = until the very end). |
+
+<Tip>
+Use `start_percent` and `end_percent` to apply ControlNet only during part of the diffusion process. For example, applying guidance only in the first 50% of steps (`end_percent = 0.5`) preserves the structural layout while giving the model more freedom in the fine-detail pass.
+</Tip>
+
+## Using Multiple ControlNets
+
+You can chain **Apply ControlNet** nodes to apply several structural cues simultaneously. Connect the `positive` and `negative` outputs of the first **Apply ControlNet** into the matching inputs of a second one.
+
+```
+CLIP Text Encode (pos) ──► Apply ControlNet (depth) ──► Apply ControlNet (pose) ──► KSampler
+CLIP Text Encode (neg) ──► Apply ControlNet (depth) ──► Apply ControlNet (pose) ──► KSampler
+```
+
+Each ControlNet node adds its own structural constraint on top of the previous one. Use lower `strength` values when combining multiple ControlNets to avoid over-constraining the model.
+
+<Warning>
+Avoid using the legacy **Apply ControlNet (Old)** node. It is deprecated and hidden by default in newer ComfyUI versions. If you see it in an old workflow, replace it with the current **Apply ControlNet** node which adds the `vae`, `start_percent`, and `end_percent` parameters.
+</Warning>
+
+## Practical Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Canny / Scribble" icon="pencil">
+    Convert line drawings or rough sketches into fully rendered images. Great for concept art and illustration workflows where you have a reference sketch.
+  </Card>
+  <Card title="Depth Map" icon="layer-group">
+    Preserve the 3D spatial arrangement of a scene. Use a reference photo's depth structure while generating entirely different content at the same depth layout.
+  </Card>
+  <Card title="OpenPose" icon="person">
+    Match a specific human body pose. Extract pose keypoints from a reference photo and apply them to a character in your generated image.
+  </Card>
+  <Card title="Lineart" icon="vector-square">
+    Color and render existing line art while preserving every stroke. Ideal for illustrators who want to generate rendered versions of hand-drawn work.
+  </Card>
+</CardGroup>

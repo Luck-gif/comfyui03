@@ -1,0 +1,108 @@
+---
+title: "ComfyUI Windows Portable — Extract and Run"
+sidebarTitle: "Windows Portable"
+description: "ComfyUI Windows Portable bundles a self-contained Python environment. Extract the archive, run a .bat file, and you're generating — no install required."
+---
+
+ComfyUI Windows Portable is a self-contained bundle of ComfyUI and an embedded Python environment (`python_embeded`). There is nothing to install system-wide: extract the archive, double-click a `.bat` file, and ComfyUI starts in your browser. The Portable build always tracks the **latest nightly commit**, so you get new features before they reach the Desktop app.
+
+## Download
+
+Go to the [ComfyUI Releases page](https://github.com/Comfy-Org/ComfyUI/releases/latest) and download the archive that matches your GPU:
+
+| GPU | Download |
+|---|---|
+| NVIDIA RTX / modern (CUDA 13.0, Python 3.13) | `ComfyUI_windows_portable_nvidia.7z` |
+| NVIDIA 10-series or older (CUDA 12.6, Python 3.12) | `ComfyUI_windows_portable_nvidia_cu126.7z` |
+| AMD GPU (ROCm) | `ComfyUI_windows_portable_amd.7z` |
+| Intel Arc GPU | `ComfyUI_windows_portable_intel.7z` |
+
+You need [7-Zip](https://7-zip.org/) to extract the `.7z` archives.
+
+## Installation
+
+<Steps>
+  <Step title="Extract the archive">
+    Right-click the downloaded `.7z` file, choose **7-Zip → Extract here** (or to a folder of your choice). After extraction you get a folder like `ComfyUI_windows_portable` with this structure:
+
+    ```
+    ComfyUI_windows_portable/
+    ├── ComfyUI/                              # ComfyUI core application
+    ├── python_embeded/                       # Bundled Python environment
+    ├── update/                               # Update scripts
+    ├── README_VERY_IMPORTANT.txt
+    ├── run_cpu.bat                           # Launch on CPU only
+    ├── run_nvidia_gpu.bat                    # Launch with NVIDIA GPU
+    ├── run_amd_gpu.bat                       # Launch with AMD GPU (AMD bundle)
+    └── run_intel_gpu.bat                     # Launch with Intel GPU (Intel bundle)
+    ```
+  </Step>
+
+  <Step title="Launch ComfyUI">
+    Double-click the `.bat` file that matches your hardware:
+
+    - **NVIDIA GPU** → `run_nvidia_gpu.bat`
+    - **AMD GPU** → `run_amd_gpu.bat`
+    - **Intel GPU** → `run_intel_gpu.bat`
+    - **CPU only** → `run_cpu.bat`
+
+    A command-prompt window opens and ComfyUI starts. When you see the line below, the server is ready:
+
+    ```
+    To see the GUI go to: http://127.0.0.1:8188
+    ```
+
+    ComfyUI opens your default browser automatically. If it doesn't, navigate to `http://127.0.0.1:8188` manually.
+  </Step>
+</Steps>
+
+<Warning>
+  Do not close the command-prompt window while using ComfyUI — closing it stops the server.
+</Warning>
+
+## Model folder location
+
+Place your checkpoint, LoRA, VAE, and other model files inside the appropriate subfolder:
+
+```
+ComfyUI_windows_portable/
+└── ComfyUI/
+    └── models/
+        ├── checkpoints/   ← checkpoint models go here
+        ├── loras/
+        ├── vae/
+        ├── controlnet/
+        └── ...
+```
+
+After adding models, press **R** in the ComfyUI interface (or restart) to refresh the model list.
+
+## LAN access
+
+To make ComfyUI accessible from other devices on your local network, open the `.bat` file in Notepad and add `--listen` to the command:
+
+```bat
+.\python_embeded\python.exe -s ComfyUI\main.py --listen --windows-standalone-build
+pause
+```
+
+Find your local IP with `ipconfig`, then access ComfyUI from other devices at `http://<your-local-ip>:8188`.
+
+## Updating
+
+The `update/` folder contains batch scripts for keeping Portable up to date:
+
+```
+update/
+├── update_comfyui.bat                          # Update to latest nightly (recommended)
+├── update_comfyui_stable.bat                   # Update to latest stable release
+└── update_comfyui_and_python_dependencies.bat  # ⚠ Full dependency reinstall
+```
+
+For routine updates, run **`update_comfyui.bat`**. It updates the ComfyUI code and all Python dependencies in one step.
+
+<Warning>
+  Only run `update_comfyui_and_python_dependencies.bat` when you need to fix a broken environment or perform a major version upgrade. It reinstalls PyTorch and all packages, which can break custom nodes that depend on specific package versions. **Back up your install folder before using it.**
+</Warning>
+
+See the [Updating ComfyUI](/installation/update) page for full update guidance.

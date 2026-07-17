@@ -1,0 +1,210 @@
+---
+title: "ComfyUI Workflow API Format Explained"
+sidebarTitle: "Workflow Format"
+description: "Understand the ComfyUI API workflow JSON structure, how to export it from the frontend, and how to modify parameters dynamically in your code."
+---
+
+When you submit a workflow to the ComfyUI API — whether to the Cloud API or to your own ComfyUI server — the request body must use the **API format**: a compact JSON representation of the node graph that strips out all visual layout metadata. This is different from the regular save format you use when opening workflows in the frontend.
+
+## Save format vs API format
+
+The ComfyUI frontend can export your workflow in two forms:
+
+| | **Save Format** | **API Format** |
+|---|---|---|
+| **Menu path** | `Workflow → Save` or `Ctrl+S` | `Workflow → Export (API Format)` |
+| **Node keys** | Node titles or labels | Numeric node IDs |
+| **Widget values** | Included | Included |
+| **Position / layout data** | Included (x, y, width) | **Omitted** |
+| **Colors and groups** | Included | **Omitted** |
+| **Purpose** | Re-opening in the frontend | Programmatic API submission |
+| **Can load in UI** | Yes | Yes, but without layout |
+
+The key difference is that the API format removes all visual metadata — positions, colors, groups, and node sizes — that only matter for the interactive canvas. This makes the JSON smaller and easier to process programmatically.
+
+## How to export your workflow
+
+<Steps>
+  <Step title="Open your workflow in the frontend">
+    Launch the ComfyUI frontend and load the workflow you want to use via the API.
+  </Step>
+  <Step title="Open the Workflow menu">
+    Click the **Workflow** menu in the top navigation bar.
+  </Step>
+  <Step title="Select Export (API Format)">
+    Click **Export (API Format)**. The browser will download a `.json` file containing only the API-relevant data.
+  </Step>
+</Steps>
+
+<Note>
+  If **Export (API Format)** is not visible in the Workflow menu, enable it under **Settings → Developer Settings → Enable Dev Mode**. Dev Mode unlocks additional export and debugging options.
+</Note>
+
+## Workflow JSON structure
+
+Each key in the top-level JSON object is a **node ID** (a string containing a number). Each value is an object describing that node:
+
+```json
+{
+  "3": {
+    "class_type": "KSampler",
+    "_meta": { "title": "KSampler" },
+    "inputs": {
+      "seed": 156680208700286,
+      "steps": 20,
+      "cfg": 8,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 1,
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["5", 0]
+    }
+  },
+  "4": {
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": { "title": "Load Checkpoint" },
+    "inputs": {
+      "ckpt_name": "v1-5-pruned-emaonly-fp16.safetensors"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "_meta": { "title": "CLIP Text Encode (Prompt)" },
+    "inputs": {
+      "text": "a beautiful mountain landscape at golden hour",
+      "clip": ["4", 1]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "_meta": { "title": "Save Image" },
+    "inputs": {
+      "filename_prefix": "ComfyUI",
+      "images": ["8", 0]
+    }
+  }
+}
+```
+
+### Node object fields
+
+<ParamField path="class_type" type="string" required>
+  The registered name of the node type, exactly as it appears in ComfyUI's node registry. This identifies which node implementation to execute.
+</ParamField>
+
+<ParamField path="inputs" type="object" required>
+  A map of input names to their values. Values are either literal scalars (strings, numbers, booleans) or **node references** (see below).
+</ParamField>
+
+<ParamField path="_meta" type="object">
+  Optional metadata carried over from the frontend. The `title` field is a human-readable label. This field is ignored during execution.
+</ParamField>
+
+### Node references
+
+When an input value is the output of another node, it is represented as a two-element array:
+
+```json
+["node_id", output_index]
+```
+
+- `node_id` — the string ID of the upstream node.
+- `output_index` — a zero-based integer identifying which output slot of that node to read.
+
+For example, `"model": ["4", 0]` means "take the first output (index `0`) of node `4` and pass it as the `model` input." This is how ComfyUI represents edges in the node graph without needing visual coordinates.
+
+## Dynamically modifying a workflow in code
+
+One of the most common patterns is loading a base workflow JSON and overriding specific parameters — such as a random seed or a text prompt — before submission. This lets you drive many unique generations from a single exported template.
+
+<CodeGroup>
+
+```python Python
+import json
+import os
+import requests
+
+BASE_URL = "https://cloud.comfy.org"
+API_KEY = os.environ["COMFY_CLOUD_API_KEY"]
+
+# Load the exported API-format workflow
+with open("workflow_api.json") as f:
+    workflow = json.load(f)
+
+# --- Modify parameters before submission ---
+
+# Override the seed on the KSampler node (node ID "3")
+workflow["3"]["inputs"]["seed"] = 42
+
+# Override the positive prompt on the CLIPTextEncode node (node ID "6")
+workflow["6"]["inputs"]["text"] = "a neon-lit cyberpunk cityscape, rain-soaked streets"
+
+# Change the checkpoint model on the loader node (node ID "4")
+# workflow["4"]["inputs"]["ckpt_name"] = "sdxl_base_1.0.safetensors"
+
+# --- Submit the modified workflow ---
+response = requests.post(
+    f"{BASE_URL}/api/prompt",
+    headers={"X-API-Key": API_KEY, "Content-Type": "application/json"},
+    json={"prompt": workflow},
+)
+response.raise_for_status()
+prompt_id = response.json()["prompt_id"]
+print(f"Job submitted: {prompt_id}")
+```
+
+```typescript TypeScript
+import { readFile } from "fs/promises";
+
+const BASE_URL = "https://cloud.comfy.org";
+const API_KEY = process.env.COMFY_CLOUD_API_KEY!;
+
+// Load the exported API-format workflow
+const workflow = JSON.parse(await readFile("workflow_api.json", "utf-8"));
+
+// --- Modify parameters before submission ---
+
+// Override the seed on the KSampler node (node ID "3")
+workflow["3"].inputs.seed = 42;
+
+// Override the positive prompt on the CLIPTextEncode node (node ID "6")
+workflow["6"].inputs.text = "a neon-lit cyberpunk cityscape, rain-soaked streets";
+
+// --- Submit the modified workflow ---
+const response = await fetch(`${BASE_URL}/api/prompt`, {
+  method: "POST",
+  headers: { "X-API-Key": API_KEY, "Content-Type": "application/json" },
+  body: JSON.stringify({ prompt: workflow }),
+});
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const { prompt_id } = await response.json();
+console.log(`Job submitted: ${prompt_id}`);
+```
+
+</CodeGroup>
+
+<Tip>
+  To find which node ID corresponds to which node, open the workflow JSON in any text editor and look for the `_meta.title` field inside each node object, or match the `class_type` value (e.g. `"KSampler"`, `"CLIPTextEncode"`, `"SaveImage"`) to the node you want to modify.
+</Tip>
+
+## Converting a save-format workflow to API format
+
+If you have a `.json` file saved in the regular frontend save format and you need the API format:
+
+1. Open the ComfyUI frontend and load the file via **Workflow → Open** (or drag and drop it onto the canvas).
+2. Re-export it via **Workflow → Export (API Format)**.
+
+If you need to automate the conversion, write a script that removes `x`, `y`, `width`, and `height` fields from each node, then removes the top-level `groups` and `extra` keys from the root JSON object.
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="API Options" icon="table-columns" href="/developers/api-options">
+    Compare Cloud API vs Server API and understand when to use each.
+  </Card>
+  <Card title="Submit a Workflow" icon="paper-plane" href="/developers/cloud/submit-workflow">
+    POST your workflow JSON to the Cloud API and receive a job ID.
+  </Card>
+</CardGroup>

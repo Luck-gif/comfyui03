@@ -1,0 +1,89 @@
+---
+title: "Comfy Cloud — Run ComfyUI Instantly in Your Browser"
+sidebarTitle: "Comfy Cloud"
+description: "Comfy Cloud gives you a full ComfyUI environment in your browser, powered by professional GPUs — no installation, no setup, free credits every month."
+---
+
+Comfy Cloud is the official hosted version of ComfyUI. You get the same node-based interface you would run locally, but it launches instantly in your browser and executes workflows on powerful server-grade GPUs. Every Google account receives **400 free credits per month** — enough to explore a wide range of templates without spending anything.
+
+## Cloud vs. local: which is right for you?
+
+| | Comfy Cloud | Self-hosted (local) |
+|---|---|---|
+| **Cost** | Monthly subscription (free tier available) | Free |
+| **GPU** | Blackwell RTX 6000 Pro server GPU | Your own GPU |
+| **Technical knowledge** | None required | Some setup required for custom nodes and troubleshooting |
+| **Custom nodes** | Pre-installed selection; no compatibility worries | Install anything you like, self-managed |
+| **Models** | Pre-installed models; import LoRAs from Civitai; Hugging Face import coming soon | Download and use any model |
+| **Notable advantage** | Zero friction, accessible from any device | Works offline, fully customizable |
+
+## How to use Comfy Cloud
+
+<Steps>
+  <Step title="Open Comfy Cloud">
+    Go to [cloud.comfy.org](https://cloud.comfy.org) and sign in with your Google account. No installation or account setup is required beyond that.
+  </Step>
+
+  <Step title="Select a workflow template">
+    Click the **Templates** icon in the left sidebar to browse available workflows. Templates cover text-to-image, image-to-image, video generation, 3D, and more — all pre-configured with working models.
+
+    Click the template you want to run to load it onto the canvas.
+  </Step>
+
+  <Step title="Update the workflow inputs">
+    Because Comfy Cloud pre-installs all required models, most templates are ready to run immediately. If you want to customise the output:
+
+    - Edit the text prompts in any **CLIP Text Encode** node.
+    - Replace the source image in any **Load Image** node.
+
+    All other nodes are already configured for you.
+  </Step>
+
+  <Step title="Run your workflow">
+    Click the **Run** button in the toolbar, or press **Ctrl + Enter**. The cloud service allocates a GPU for your job and begins execution. You can monitor progress in the **Queue** panel on the right.
+  </Step>
+
+  <Step title="Save your outputs">
+    After the workflow finishes, save your results to your local machine:
+
+    <Tabs>
+      <Tab title="Images">
+        Right-click the generated image in the **Save Image** node or the Queue panel, then choose **Save image**.
+      </Tab>
+      <Tab title="Video">
+        In the Queue panel or the Save Video node, click the **three-dot menu** on the browser video player, then choose **Download**.
+      </Tab>
+      <Tab title="Audio">
+        In the Queue panel or the Save Audio node, click the **three-dot menu** on the browser audio player, then choose **Download**.
+      </Tab>
+      <Tab title="3D">
+        In the 3D viewer node, open the node menu and select **Export**, then choose your desired file format.
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+## Pricing and subscriptions
+
+Every user gets 400 free credits per month with a Google sign-in — no credit card required. Additional credits and higher-tier plans are available if you need more generation capacity or priority GPU access.
+
+<Tip>
+  Credits are consumed per workflow run based on GPU time. Lighter workflows (fast samplers, small resolutions) use fewer credits than heavy multi-pass pipelines.
+</Tip>
+
+Visit the [Comfy Cloud pricing page](https://comfy.org/cloud) for current plan details and credit rates.
+
+## Sending feedback
+
+If you encounter a problem or have a suggestion, click the **Feedback** icon in the interface. Your report goes directly to the Comfy team.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Cloud API" icon="code" href="/developers/cloud/overview">
+    Run workflows programmatically via the Comfy Cloud REST API.
+  </Card>
+  <Card title="Tutorials" icon="graduation-cap" href="/tutorials/text-to-image">
+    Step-by-step guides for common ComfyUI tasks.
+  </Card>
+</CardGroup>

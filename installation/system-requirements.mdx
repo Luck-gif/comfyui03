@@ -1,0 +1,64 @@
+---
+title: "ComfyUI System Requirements — OS, GPU, Python, Browser"
+sidebarTitle: "Requirements"
+description: "ComfyUI supports Windows, Linux, and macOS (Apple Silicon). Check OS versions, Python requirements, supported GPUs, and browser compatibility before installing."
+---
+
+ComfyUI runs inside a Python environment and works across a wide range of hardware. This page lists the supported operating systems, hardware configurations, Python versions, and browser requirements. Because ComfyUI is updated frequently, refer to the [ComfyUI GitHub repository](https://github.com/Comfy-Org/ComfyUI) for the most current details.
+
+## Supported operating systems
+
+| OS | Notes |
+|---|---|
+| **Windows** | Windows 10 or later. Desktop app supports x64 and ARM64. |
+| **Linux** | All major distributions. Debian-based distros supported by the Desktop app. |
+| **macOS** | Apple Silicon (M1 and later) only. Intel Macs are not officially supported. |
+
+## Python version
+
+| Version | Status |
+|---|---|
+| **Python 3.13** | ✅ Recommended |
+| **Python 3.12** | ✅ Good fallback if a custom node has 3.13 compatibility issues |
+| Python 3.14 | ⚠️ Usable but some custom nodes may have problems; free-threaded build not fully supported |
+
+<Note>
+  The Windows Portable bundle ships with Python 3.13. Comfy Desktop manages its own Python environment automatically.
+</Note>
+
+## Browser
+
+For the best experience, use **Google Chrome 143 or later**. Chrome 142 and earlier have known issues that can cause visual glitches and performance problems in the ComfyUI interface.
+
+## Supported hardware
+
+<Note>
+  PyTorch 2.4 or later is required. We recommend using the latest major PyTorch release with the latest supported CUDA version unless it was released less than two weeks ago.
+</Note>
+
+| Hardware | Backend | Notes |
+|---|---|---|
+| **NVIDIA GPU** | CUDA | Install: `pip install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu130` |
+| **AMD GPU (Linux)** | ROCm 7.2 | Stable and nightly builds available |
+| **AMD GPU (Windows / Linux RDNA 3/3.5/4)** | ROCm (experimental) | RX 7000, RX 9000, Strix Halo / Ryzen AI Max+ 365 |
+| **Intel Arc** | XPU (torch.xpu) | Native PyTorch XPU support |
+| **Apple Silicon** | Metal | M1 / M2 / M3 / M4 series |
+| **Ascend NPU** | torch_npu extension | |
+| **Cambricon MLU** | torch_mlu extension | |
+| **CPU** | — | Supported via `--cpu` flag; significantly slower than GPU |
+
+## Dependencies
+
+After installing PyTorch for your GPU, install the remaining ComfyUI Python packages:
+
+```bash
+pip install -r requirements.txt
+```
+
+This installs the ComfyUI frontend package, workflow templates, embedded node documentation, and other core libraries.
+
+## Docker
+
+<Warning>
+  ComfyUI does not provide an official Docker image. Community-maintained images exist on Docker Hub, but they are not tested or supported by the ComfyUI team. Use them at your own risk.
+</Warning>

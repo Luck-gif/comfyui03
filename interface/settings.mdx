@@ -1,0 +1,98 @@
+---
+title: "ComfyUI Settings — Full Reference Guide"
+sidebarTitle: "Settings"
+description: "Complete guide to every ComfyUI settings category: appearance, canvas, extensions, keybindings, server config, and more."
+---
+
+The Settings panel is your central control room for customising how ComfyUI looks and behaves. You can adjust everything from the UI theme and sidebar position to canvas rendering, keyboard shortcuts, and server configuration — all without touching any config files by hand.
+
+## Opening Settings
+
+<Tabs>
+  <Tab title="Windows / Linux">
+    Press **`Ctrl + ,`**, or click the **gear icon** in the bottom-left toolbar.
+  </Tab>
+  <Tab title="macOS">
+    Press **`Cmd + ,`**, or click the **gear icon** in the bottom-left toolbar.
+  </Tab>
+</Tabs>
+
+## Where Settings Are Stored
+
+All your settings are persisted to a single JSON file on disk:
+
+```
+ComfyUI/user/default/comfy.settings.json
+```
+
+You can edit this file directly if you need to bulk-change settings or restore a backup, but using the Settings panel is the recommended approach for day-to-day adjustments.
+
+<Warning>
+  Custom node extensions can register their own settings categories inside this same panel. The categories listed below cover only the built-in ComfyUI settings.
+</Warning>
+
+## Settings Categories
+
+<CardGroup cols={2}>
+  <Card title="User" icon="user">
+    Log in to your Comfy account to unlock API-powered nodes. After login your account details and credit balance appear here.
+  </Card>
+  <Card title="Credits" icon="coins">
+    Purchase generation credits and view your transaction history. This section is only visible after you sign in.
+  </Card>
+  <Card title="Comfy" icon="sliders">
+    Core ComfyUI settings: locale/language, menu style, auto-queue behaviour, node suggestion count, and more.
+  </Card>
+  <Card title="Canvas (Lite Graph)" icon="vector-square">
+    Controls how the canvas renders and responds to input: snap-to-grid, zoom limits, connection line style, and rendering quality.
+  </Card>
+  <Card title="Appearance" icon="palette">
+    Switch between light and dark themes, set a custom canvas background color or image, and choose whether the sidebar appears on the left or right.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece">
+    See all installed frontend extensions (plugins) and toggle them on or off individually. Disabling an extension does not uninstall it.
+  </Card>
+  <Card title="3D" icon="cube">
+    Settings specific to 3D viewer nodes — initial camera position, renderer options, and display preferences.
+  </Card>
+  <Card title="Comfy Desktop" icon="desktop">
+    Available in the **desktop app only**. Controls automatic update checks, download mirrors, and other desktop-specific preferences.
+  </Card>
+  <Card title="Mask Editor" icon="brush">
+    Configure the built-in mask editor: default brush size, opacity, and cursor style for painting inpainting masks.
+  </Card>
+  <Card title="Keybindings" icon="keyboard">
+    View and customise every keyboard shortcut in ComfyUI. Click the edit icon next to any command to reassign it. See the [Shortcuts page](/interface/shortcuts) for a full reference table.
+  </Card>
+  <Card title="About" icon="circle-info">
+    Displays the current ComfyUI frontend and server versions, your system hardware info, and a one-click **Copy System Info** button — useful when filing bug reports.
+  </Card>
+  <Card title="Server Config" icon="server">
+    Available in the **desktop app only**. Lets you edit the ComfyUI server configuration file from within the UI, without needing a text editor.
+  </Card>
+</CardGroup>
+
+## Common Tasks
+
+### Changing the Interface Language
+
+1. Open **Settings → Comfy**.
+2. Find the **Locale** dropdown.
+3. Select your language (English, Chinese, Russian, French, Japanese, or Korean).
+
+### Moving the Sidebar
+
+1. Open **Settings → Appearance**.
+2. Toggle **Sidebar Position** between **Left** and **Right**.
+
+### Disabling an Extension
+
+1. Open **Settings → Extensions**.
+2. Find the extension in the list and toggle it off.
+3. Reload ComfyUI for the change to take effect.
+
+### Resetting a Keybinding
+
+1. Open **Settings → Keybindings**.
+2. Find the command and click its **edit icon**.
+3. Use the **reset** option to restore the default shortcut.

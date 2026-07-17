@@ -1,0 +1,64 @@
+---
+title: "Image to Image in ComfyUI — Complete Tutorial"
+sidebarTitle: "Image to Image"
+description: "Learn how to use ComfyUI's image-to-image workflow for style transfer, restoration, colorization, and creative remixing with a reference image."
+---
+
+Image-to-image (img2img) takes an existing image as a reference and uses it — alongside your text prompts — to guide the generation of a new image. Rather than starting from pure random noise, the model is seeded with a latent encoding of your input image, so the output retains structural cues from the original while being restyled, enhanced, or transformed according to your prompt.
+
+## Use Cases
+
+- **Style transfer** — Convert a photorealistic photo to an artistic or illustrated style.
+- **Line-art to photo** — Turn a sketch or line drawing into a fully rendered image.
+- **Restoration** — Improve the quality of old, low-resolution, or damaged photos.
+- **Colorization** — Add realistic color to black-and-white images.
+- **Creative remixing** — Use any image as a structural starting point and reshape it with a new prompt.
+
+## How It Differs from Text-to-Image
+
+The image-to-image workflow is nearly identical to the standard [text-to-image workflow](/tutorials/text-to-image), with one key addition: a **Load Image** node that feeds your reference image into the pipeline. Instead of the KSampler starting from an **Empty Latent Image**, it starts from the VAE-encoded version of your reference photo. The `denoise` parameter then controls how much of that original structure survives.
+
+## The Key Parameter: `denoise`
+
+The `denoise` value in the **KSampler** node is the most important control in an image-to-image workflow:
+
+| `denoise` value | Effect |
+|----------------|--------|
+| **0.0** | No denoising — the output is identical to the input image. |
+| **0.2 – 0.4** | Subtle changes; the output closely resembles the original. |
+| **0.4 – 0.8** | Balanced range — significant style changes while preserving overall composition. **(Recommended starting range)** |
+| **0.9 – 1.0** | Near-complete reimagining; only loose structural hints from the input survive. At `1.0` the result is effectively a text-to-image generation. |
+
+## Running the Workflow
+
+<Steps>
+  <Step title="Load the image-to-image workflow">
+    Open the **Templates** panel from the left sidebar and select **Image to Image**, or go to **Workflow → Browse Workflow Templates**. You can also drag any ComfyUI-generated image with an embedded img2img workflow onto the canvas.
+  </Step>
+  <Step title="Select your model in Load Checkpoint">
+    In the **Load Checkpoint** node, select an SD1.5-compatible checkpoint. The same models used for text-to-image work here.
+  </Step>
+  <Step title="Upload your reference image">
+    Click the **upload** button on the **Load Image** node and select the image you want to use as a reference. The node previews the loaded image immediately.
+  </Step>
+  <Step title="Set your prompts">
+    Fill in the **positive** CLIP Text Encoder with a description of the output you want, and the **negative** encoder with elements to avoid. You can use the same prompt structure as text-to-image.
+  </Step>
+  <Step title="Adjust the denoise value">
+    In the **KSampler** node, set the `denoise` parameter. Start with **0.6** as a baseline and adjust from there based on your results.
+  </Step>
+  <Step title="Run the generation">
+    Click **Queue** or press `Ctrl+Enter` (Windows/Linux) / `Cmd+Enter` (macOS). The result appears in the **Save Image** node when complete.
+  </Step>
+</Steps>
+
+## Tips for Best Results
+
+<Tip>
+  The **0.4 – 0.8 denoise range** is the sweet spot for most image-to-image tasks. Below `0.4`, changes are so subtle they may be invisible. Above `0.8`, you lose most of the reference image's structural information.
+</Tip>
+
+- **Experiment iteratively.** Run the same workflow at `denoise = 0.5`, `0.65`, and `0.75` and compare. The differences can be dramatic.
+- **Match your prompt to your reference.** If your reference is a portrait, describe a portrait in your prompt. Mismatched prompts and reference images produce incoherent outputs.
+- **Try different samplers.** `dpmpp_2m` with `karras` scheduling often produces cleaner results at lower step counts for img2img tasks.
+- **Use inpainting for targeted edits.** If you only want to change a specific region of the image rather than the whole thing, use the [inpainting workflow](/tutorials/inpainting) instead.

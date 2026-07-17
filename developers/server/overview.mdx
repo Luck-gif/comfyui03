@@ -1,0 +1,106 @@
+---
+title: "ComfyUI Server API Overview"
+sidebarTitle: "Overview"
+description: "Run ComfyUI as a local HTTP server to automate workflows, batch-process images, and build custom UIs on top of the generative AI platform."
+---
+
+ComfyUI starts an HTTP server automatically when you run `python main.py`. You can call it programmatically — no browser required — to submit workflows, upload files, download outputs, and monitor execution progress in real time. The server is built on [aiohttp](https://docs.aiohttp.org/) and exposes both a REST API and a WebSocket endpoint for live progress streaming.
+
+## Starting the server
+
+The server binds to `http://127.0.0.1:8188` by default. Use `--disable-auto-launch` to prevent ComfyUI from opening a browser tab so the process runs headlessly:
+
+```bash
+# Headless mode — no browser opens
+python main.py --disable-auto-launch
+
+# Custom port
+python main.py --port 8288
+
+# Listen on all interfaces (remote access / Docker)
+python main.py --listen 0.0.0.0 --disable-auto-launch
+```
+
+<Note>
+  For cross-origin access from a web app running on a different origin, add `--enable-cors-header` (allows all origins) or `--enable-cors-header https://yourdomain.com` to restrict to a specific origin.
+</Note>
+
+## How the server works
+
+When you submit a workflow, the client sends the complete graph — every node and its current values — to `POST /prompt`. The server validates the prompt, assigns it a `prompt_id`, and adds it to the execution queue. Once queued, subsequent changes to the workflow in the UI have no effect on that execution.
+
+During execution, the server sends real-time WebSocket messages to connected clients (`/ws`). These messages report which node is currently running, progress within a node, cached nodes that were skipped, and final completion or error status. You can also poll the REST API at any time to check queue state or retrieve execution history.
+
+## Quick start — submit a workflow and retrieve outputs
+
+The example below submits a workflow over HTTP and then waits for completion via WebSocket before downloading the output image.
+
+```python
+import json, uuid, urllib.request, urllib.parse, websocket
+
+SERVER = "127.0.0.1:8188"
+client_id = str(uuid.uuid4())
+
+def queue_prompt(workflow: dict) -> str:
+    payload = json.dumps({"prompt": workflow, "client_id": client_id}).encode()
+    req = urllib.request.Request(f"http://{SERVER}/prompt", data=payload)
+    return json.loads(urllib.request.urlopen(req).read())["prompt_id"]
+
+def wait_for_completion(ws, prompt_id: str):
+    while True:
+        msg = json.loads(ws.recv())
+        if msg["type"] == "executing":
+            data = msg["data"]
+            if data["node"] is None and data["prompt_id"] == prompt_id:
+                break  # all nodes finished
+
+def download_outputs(prompt_id: str) -> list[bytes]:
+    history = json.loads(
+        urllib.request.urlopen(f"http://{SERVER}/history/{prompt_id}").read()
+    )[prompt_id]
+    images = []
+    for node_output in history["outputs"].values():
+        for img in node_output.get("images", []):
+            params = urllib.parse.urlencode(img)
+            images.append(urllib.request.urlopen(f"http://{SERVER}/view?{params}").read())
+    return images
+
+# Connect WebSocket, queue workflow, wait, then download
+ws = websocket.WebSocket()
+ws.connect(f"ws://{SERVER}/ws?clientId={client_id}")
+
+with open("workflow_api.json") as f:
+    workflow = json.load(f)
+
+prompt_id = queue_prompt(workflow)
+wait_for_completion(ws, prompt_id)
+ws.close()
+
+outputs = download_outputs(prompt_id)
+print(f"Downloaded {len(outputs)} image(s).")
+```
+
+<Tip>
+  Export your workflow in **API format** from the ComfyUI UI (enable Dev Mode in settings, then use **Save (API Format)**) before passing it to `POST /prompt`.
+</Tip>
+
+## Authentication
+
+ComfyUI has no authentication by default — it trusts all connections. When running locally this is fine. If you expose ComfyUI on a public interface, use a reverse proxy or firewall rules to restrict access.
+
+## Explore the API
+
+<CardGroup cols={2}>
+  <Card title="Routes" icon="route" href="/developers/server/routes">
+    Full reference of every HTTP endpoint: queue workflows, upload files, check status, and more.
+  </Card>
+  <Card title="WebSockets" icon="plug" href="/developers/server/websockets">
+    Real-time progress messages during workflow execution — message types and payload schemas.
+  </Card>
+  <Card title="Startup Flags" icon="terminal" href="/developers/server/startup-flags">
+    All CLI flags for `python main.py`: network, VRAM, precision, caching, and more.
+  </Card>
+  <Card title="Custom Nodes" icon="puzzle-piece" href="/developers/custom-nodes/overview">
+    Extend ComfyUI with new Python nodes and JavaScript UI components.
+  </Card>
+</CardGroup>

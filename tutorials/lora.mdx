@@ -1,0 +1,125 @@
+---
+title: "Using LoRA Models in ComfyUI"
+sidebarTitle: "LoRA"
+description: "Learn how to load and apply LoRA models in ComfyUI to steer image style, character design, and artistic concepts without retraining a checkpoint."
+---
+
+LoRA (Low-Rank Adaptation) lets you apply focused fine-tuning on top of any base checkpoint — shifting style, subject matter, or artistic concept — without touching the underlying model weights. Because LoRA files are small (often just a few MB compared to multi-GB checkpoints), they are fast to download, easy to swap, and simple to combine. ComfyUI treats them as first-class nodes that slot directly into your pipeline between the checkpoint loader and the sampler.
+
+## Prerequisites
+
+Before building your first LoRA workflow, make sure you have:
+
+- A base checkpoint saved to `ComfyUI/models/checkpoints/` (for example, `dreamshaper_8.safetensors` from [Civitai](https://civitai.com/models/4384?modelVersionId=128713))
+- At least one LoRA file saved to `ComfyUI/models/loras/` (for example, `blindbox_V1Mix.safetensors` from [Civitai](https://civitai.com/models/25995/blindbox))
+
+<Tip>
+You can find thousands of community-trained LoRA models on [Civitai](https://civitai.com/models?type=LORA) and [HuggingFace](https://huggingface.co/models?library=diffusers&other=lora). Download the `.safetensors` file and drop it into `ComfyUI/models/loras/` — ComfyUI detects it automatically on the next launch or manager refresh.
+</Tip>
+
+## Building a LoRA Workflow
+
+<Steps>
+  <Step title="Load your base checkpoint">
+    Add a **Load Checkpoint** node to your canvas. Select your checkpoint (e.g. `dreamshaper_8.safetensors`) from the dropdown. This node outputs `MODEL`, `CLIP`, and `VAE` connections.
+  </Step>
+
+  <Step title="Add a Load LoRA node">
+    Right-click the canvas, search for **Load LoRA**, and add it. Connect the `MODEL` and `CLIP` outputs from **Load Checkpoint** to the matching inputs on **Load LoRA**.
+
+    ```
+    Load Checkpoint → MODEL ──► Load LoRA → MODEL ──► KSampler
+    Load Checkpoint → CLIP  ──► Load LoRA → CLIP  ──► CLIP Text Encode
+    ```
+  </Step>
+
+  <Step title="Select your LoRA file">
+    In the **Load LoRA** node, choose your LoRA file from the `lora_name` dropdown (e.g. `blindbox_V1Mix.safetensors`). ComfyUI automatically lists every file found in `models/loras/`.
+  </Step>
+
+  <Step title="Tune the strength parameters">
+    Adjust the two strength sliders to control how strongly the LoRA influences the output:
+
+    | Parameter | Effect |
+    |---|---|
+    | `strength_model` | How much the LoRA shifts the model's internal weights. Higher values = stronger style influence. |
+    | `strength_clip` | How much the LoRA shifts CLIP's text embeddings. Affects prompt interpretation. |
+
+    A value of `0.0` disables the LoRA entirely; `1.0` applies it at full strength. Start around `0.7–0.8` and adjust to taste.
+  </Step>
+
+  <Step title="Connect to your KSampler and run">
+    Wire the `MODEL` output from **Load LoRA** into your **KSampler**, and the `CLIP` output into your **CLIP Text Encode** nodes. Press **Queue** (or `Ctrl+Enter`) to generate.
+  </Step>
+</Steps>
+
+## The Load LoRA Node — Parameter Reference
+
+The **Load LoRA** node is the single node you need to apply any LoRA variant (Lycoris, LoHa, LoKr, LoCon, etc.). All LoRA-family formats work the same way.
+
+| Input | Type | Description |
+|---|---|---|
+| `model` | MODEL | The base model to modify. Connect from Load Checkpoint or a prior LoRA node. |
+| `clip` | CLIP | The CLIP encoder to modify. Connect from Load Checkpoint or a prior LoRA node. |
+| `lora_name` | String | Selects the `.safetensors` file from `models/loras/`. |
+| `strength_model` | Float (0–1) | LoRA influence on model weights. |
+| `strength_clip` | Float (0–1) | LoRA influence on CLIP embeddings. |
+
+| Output | Type | Description |
+|---|---|---|
+| `model` | MODEL | The modified model, ready to pass to KSampler. |
+| `clip` | CLIP | The modified CLIP encoder, ready to pass to text encoders. |
+
+## Using Multiple LoRAs
+
+You can chain **Load LoRA** nodes together to blend several styles in a single generation. The output `MODEL` and `CLIP` from the first LoRA node feed into the inputs of the second, and so on.
+
+```
+Load Checkpoint
+    │
+    ▼
+Load LoRA (blindbox_V1Mix, strength 0.8)
+    │
+    ▼
+Load LoRA (MoXinV1, strength 0.6)
+    │
+    ▼
+KSampler
+```
+
+<Tip>
+When combining multiple LoRAs, lower each individual `strength_model` slightly (e.g. `0.5–0.7`) to prevent the styles from fighting each other. Experiment with the balance — this is half the fun of multi-LoRA workflows.
+</Tip>
+
+<Steps>
+  <Step title="Download additional LoRA files">
+    Download [MoXinV1.safetensors](https://civitai.com/models/12597?modelVersionId=14856) and save it to `ComfyUI/models/loras/`.
+  </Step>
+
+  <Step title="Chain a second Load LoRA node">
+    Add another **Load LoRA** node. Connect the `MODEL` and `CLIP` outputs of the first **Load LoRA** into the inputs of the second one.
+  </Step>
+
+  <Step title="Select the second LoRA and set strengths">
+    Choose `MoXinV1.safetensors` in the second node. Adjust both `strength_model` values to balance the two styles.
+  </Step>
+
+  <Step title="Run and compare">
+    Queue the workflow. The generated image will blend both LoRA styles. Tweak the individual strength values to shift the blend ratio.
+  </Step>
+</Steps>
+
+## Finding LoRA Models
+
+<CardGroup cols={2}>
+  <Card title="Civitai" icon="image" href="https://civitai.com/models?type=LORA">
+    The largest community hub for Stable Diffusion LoRAs. Filter by base model (SD 1.5, SDXL, Flux, etc.), style, or subject.
+  </Card>
+  <Card title="HuggingFace" icon="cube" href="https://huggingface.co/models?library=diffusers&other=lora">
+    Research-quality and community LoRAs hosted on HuggingFace. Good source for concept and style LoRAs.
+  </Card>
+</CardGroup>
+
+<Warning>
+Always verify that a LoRA's base model matches the checkpoint you are using. A LoRA trained on SD 1.5 will not work correctly (or at all) with an SDXL checkpoint.
+</Warning>

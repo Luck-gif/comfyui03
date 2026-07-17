@@ -1,0 +1,165 @@
+---
+title: "How to Install Custom Nodes in ComfyUI"
+sidebarTitle: "Installing"
+description: "Install ComfyUI custom nodes via Manager (recommended) or manually with Git. Covers missing node detection, the registry, and where nodes are stored."
+---
+
+Custom nodes are community-built extensions that add new capabilities to ComfyUI — from advanced image processing and LoRA training helpers to workflow automation and third-party API integrations. Every custom node you install lives in the `ComfyUI/custom_nodes/` directory, and ComfyUI loads it automatically on startup.
+
+<Warning>
+  Only install custom nodes from trusted authors. Because ComfyUI is open-source and nodes run arbitrary Python code, a malicious package could compromise your machine. Check the node's GitHub repository, review its README, and prefer packages that are widely used by the community before installing.
+</Warning>
+
+## Method 1: Install via Manager (recommended)
+
+ComfyUI Manager is built into ComfyUI and provides a graphical interface for finding, installing, and managing node packages from the [ComfyUI Registry](https://registry.comfy.org).
+
+<Steps>
+  <Step title="Open Manager">
+    Click the **Manager** button in the ComfyUI toolbar to open the Manager panel.
+  </Step>
+  <Step title="Search for the node">
+    Type the package name or a keyword in the search bar at the top. Use the **Filter** toggle to switch between searching by package name or by individual node name.
+  </Step>
+  <Step title="Select the package">
+    Click the package card. The detail panel on the right shows the description, available versions, and the nodes included in the package.
+  </Step>
+  <Step title="Install">
+    Click **Install** in the detail panel. To install a specific version, choose it from the **Version** dropdown first.
+  </Step>
+  <Step title="Restart ComfyUI">
+    Restart ComfyUI when prompted. The new nodes will be available after the restart.
+  </Step>
+</Steps>
+
+<Note>
+  Manager can only install packages that are registered in the [ComfyUI Registry](https://registry.comfy.org). If the package you need isn't listed there, use the manual Git method below.
+</Note>
+
+## Method 2: Manual installation via Git
+
+Use this approach for packages that aren't in the registry, or when you need to pin a specific commit.
+
+<Tabs>
+  <Tab title="Manual install / Linux / macOS">
+    <Steps>
+      <Step title="Navigate to the custom_nodes directory">
+        ```bash
+        cd /path/to/ComfyUI/custom_nodes
+        ```
+      </Step>
+      <Step title="Clone the repository">
+        Copy the HTTPS URL from the package's GitHub page and run:
+        ```bash
+        git clone https://github.com/author/node-package-name
+        ```
+      </Step>
+      <Step title="Install Python dependencies">
+        Activate your ComfyUI virtual environment first, then install the node's requirements:
+        ```bash
+        cd node-package-name
+        pip install -r requirements.txt
+        ```
+      </Step>
+      <Step title="Restart ComfyUI">
+        Restart ComfyUI and refresh your browser. Check the startup log for any `import failed` errors.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Windows Portable">
+    <Steps>
+      <Step title="Navigate to the custom_nodes directory">
+        Open a terminal in your `ComfyUI_windows_portable` folder and run:
+        ```bat
+        cd ComfyUI\custom_nodes
+        ```
+      </Step>
+      <Step title="Clone the repository">
+        ```bat
+        git clone https://github.com/author/node-package-name
+        ```
+        If you don't have Git, download and install [Git for Windows](https://git-scm.com/download/win) first.
+      </Step>
+      <Step title="Install Python dependencies">
+        Use the embedded Python that ships with the portable build:
+        ```bat
+        ..\..\..\python_embeded\python.exe -m pip install -r node-package-name\requirements.txt
+        ```
+      </Step>
+      <Step title="Restart ComfyUI">
+        Run your usual startup batch file. Check the console for `import failed` errors.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Windows Desktop">
+    <Steps>
+      <Step title="Open a terminal in custom_nodes">
+        Navigate to your ComfyUI installation, then into `ComfyUI\custom_nodes`.
+      </Step>
+      <Step title="Clone the repository">
+        ```bat
+        git clone https://github.com/author/node-package-name
+        ```
+      </Step>
+      <Step title="Install Python dependencies">
+        Open the terminal ComfyUI Desktop uses (available from the app's Server settings) and run:
+        ```bat
+        pip install -r node-package-name\requirements.txt
+        ```
+      </Step>
+      <Step title="Restart ComfyUI">
+        Restart the desktop app and check the log panel for errors.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+<Tip>
+  Before installing, read the package's README file carefully. Some nodes require specific model files, extra wheels (such as `torch` with a particular CUDA version), or environment-level dependencies that `pip install -r requirements.txt` won't cover automatically.
+</Tip>
+
+## Method 3: ZIP download (not recommended)
+
+If you cannot use Git or Manager, you can download a repository as a ZIP file from GitHub (**Code → Download ZIP**), extract it, and copy the extracted folder into `ComfyUI/custom_nodes/`. Then install dependencies manually the same way as in the Git method.
+
+<Warning>
+  ZIP installs lose version control. You won't be able to update the node through Manager or Git later without reinstalling from scratch. Use this method only as a last resort.
+</Warning>
+
+## Where nodes are stored
+
+All custom nodes — regardless of how you installed them — live in:
+
+```
+ComfyUI/
+└── custom_nodes/
+    ├── some-node-package/
+    ├── another-node-package/
+    └── ...
+```
+
+Each subdirectory is one node package. ComfyUI scans this directory at startup and imports every package it finds.
+
+## Auto-detecting missing nodes
+
+When you load a workflow that requires nodes you haven't installed, ComfyUI Manager automatically shows a prompt listing the missing packages. You can:
+
+- Click **Install All** to install every missing package at once.
+- Click **Open Manager** to review and selectively install packages.
+
+After installation, restart ComfyUI to activate the new nodes.
+
+## Finding nodes to install
+
+Browse the full catalog of community packages at [registry.comfy.org](https://registry.comfy.org). You can search by name, category, or author, and view install counts and GitHub stars to gauge community trust.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="ComfyUI Manager" href="/custom-nodes/manager" icon="puzzle-piece">
+    Learn all Manager features: snapshots, model downloads, and bulk updates.
+  </Card>
+  <Card title="Troubleshooting Custom Nodes" href="/custom-nodes/troubleshooting" icon="wrench">
+    Fix import errors, missing nodes, and conflicts between packages.
+  </Card>
+</CardGroup>

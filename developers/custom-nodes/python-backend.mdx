@@ -1,0 +1,279 @@
+---
+title: "Custom Node Python Backend Development"
+sidebarTitle: "Python Backend"
+description: "Build ComfyUI custom nodes in Python: define INPUT_TYPES, RETURN_TYPES, a processing function, and register your node with NODE_CLASS_MAPPINGS."
+---
+
+A ComfyUI custom node is a plain Python class with a small set of required class attributes and a processing method. ComfyUI discovers and loads your node automatically when you place it in the `custom_nodes/` directory. No inheritance or special base class is required.
+
+## Minimal example
+
+Here is a complete, working node that inverts an image:
+
+```python
+class InvertImageNode:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "image_in": ("IMAGE", {}),
+            }
+        }
+
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image_out",)
+    CATEGORY = "examples"
+    FUNCTION = "invert"
+
+    def invert(self, image_in):
+        image_out = 1 - image_in
+        return (image_out,)
+
+
+NODE_CLASS_MAPPINGS = {"InvertImage": InvertImageNode}
+NODE_DISPLAY_NAME_MAPPINGS = {"InvertImage": "Invert Image"}
+```
+
+Save this in `ComfyUI/custom_nodes/my_node_pack/__init__.py` (or import it from there), restart ComfyUI, and the **Invert Image** node appears under the **examples** category in the Add Node menu.
+
+## Core class attributes
+
+### `INPUT_TYPES` (classmethod)
+
+Defines every input the node accepts. Returns a dictionary with at minimum a `"required"` key. Each entry maps an input name to a `(type, options_dict)` tuple.
+
+```python
+@classmethod
+def INPUT_TYPES(cls):
+    return {
+        "required": {
+            "image":    ("IMAGE", {}),
+            "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 2.0, "step": 0.01}),
+            "mode":     (["brightest", "reddest", "greenest", "bluest"],),
+        },
+        "optional": {
+            "mask": ("MASK", {}),
+        },
+        "hidden": {
+            "node_id": "UNIQUE_ID",  # ComfyUI injects the node's ID at runtime
+        },
+    }
+```
+
+- `"required"` — inputs that must be connected or filled before the node can run.
+- `"optional"` — inputs that may be left unconnected; provide default values in your function signature.
+- `"hidden"` — internal values injected by ComfyUI (e.g., `UNIQUE_ID` for the node ID).
+
+`INPUT_TYPES` is a `@classmethod` so that dynamic options (like a list of checkpoints from disk) are computed fresh each time the node definitions are loaded.
+
+### `RETURN_TYPES`
+
+A tuple of data type strings describing each output slot. Always use a tuple — include a trailing comma for single-output nodes.
+
+```python
+RETURN_TYPES = ("IMAGE",)                    # one output
+RETURN_TYPES = ("IMAGE", "MASK", "STRING")   # three outputs
+RETURN_TYPES = ()                             # no outputs (output node)
+```
+
+### `RETURN_NAMES`
+
+Optional. Human-readable labels for each output slot. Defaults to the lowercase type names.
+
+```python
+RETURN_NAMES = ("processed_image", "confidence_mask")
+```
+
+### `FUNCTION`
+
+The name of the method to call when the node executes. The method receives all `required` and `hidden` inputs as keyword arguments, plus any `optional` inputs that are connected.
+
+```python
+FUNCTION = "process"
+
+def process(self, image, strength, mask=None, node_id=None):
+    ...
+    return (result_image,)
+```
+
+### `CATEGORY`
+
+The path in the Add Node menu where the node appears. Use `/` for sub-menus.
+
+```python
+CATEGORY = "image/transform"
+```
+
+### `OUTPUT_NODE`
+
+Set to `True` to mark this node as a terminal output (like `SaveImage`). Output nodes always execute even if their outputs are not consumed downstream.
+
+```python
+OUTPUT_NODE = True
+```
+
+## Data types
+
+ComfyUI's type system prevents connecting incompatible slots at the UI level. Use these built-in types as strings in `RETURN_TYPES` and `INPUT_TYPES`.
+
+### Tensor types
+
+| Type | Python type | Shape | Notes |
+|------|-------------|-------|-------|
+| `IMAGE` | `torch.Tensor` | `[B, H, W, C]` | Batch of images, float32, values 0–1, C=3 (RGB) |
+| `MASK` | `torch.Tensor` | `[H, W]` or `[B, C, H, W]` | Grayscale mask |
+| `LATENT` | `dict` | `{"samples": Tensor[B, C, H, W]}` | Diffusion latent space |
+| `AUDIO` | `dict` | `{"waveform": Tensor[B, C, T], "sample_rate": int}` | Audio batch |
+
+### Primitive types
+
+| Type | Python type | Widget | Key options |
+|------|-------------|--------|-------------|
+| `INT` | `int` | Number slider | `default`, `min`, `max`, `step` |
+| `FLOAT` | `float` | Number slider | `default`, `min`, `max`, `step` |
+| `STRING` | `str` | Text field | `default`, `multiline`, `placeholder` |
+| `BOOLEAN` | `bool` | Toggle | `default`, `label_on`, `label_off` |
+
+### Model types
+
+| Type | Description |
+|------|-------------|
+| `MODEL` | Diffusion UNet / transformer model |
+| `CLIP` | CLIP text encoder |
+| `VAE` | Variational autoencoder |
+| `CONDITIONING` | Encoded text conditioning |
+
+### Dropdown (COMBO)
+
+Instead of a type string, pass a `list[str]` to create a dropdown widget. The first item is selected by default.
+
+```python
+"sampler_name": (["euler", "dpm++2m", "dpm++sde"], {}),
+```
+
+At runtime, your function receives the selected string value.
+
+## Input options reference
+
+The second element of an input tuple is a dict of options for the widget and validation behavior.
+
+| Key | Description |
+|-----|-------------|
+| `default` | Initial value (required for `INT`, `FLOAT`, `STRING`, `BOOLEAN`) |
+| `min` | Minimum value (`INT` / `FLOAT`) |
+| `max` | Maximum value (`INT` / `FLOAT`) |
+| `step` | Increment size for the slider |
+| `multiline` | Show a multi-line text area (`STRING`) |
+| `placeholder` | Ghost text when the field is empty (`STRING`) |
+| `label_on` / `label_off` | Toggle labels for `BOOLEAN` inputs |
+| `forceInput` | Always show as an input slot; do not allow widget fallback |
+| `defaultInput` | Show as an input slot by default, but allow widget conversion |
+| `lazy` | Mark the input as lazily evaluated |
+
+## Returning multiple outputs
+
+Return a tuple with one element per entry in `RETURN_TYPES`:
+
+```python
+RETURN_TYPES = ("IMAGE", "MASK", "STRING")
+RETURN_NAMES = ("image", "mask", "description")
+FUNCTION = "analyze"
+
+def analyze(self, image):
+    mask = compute_mask(image)
+    desc = describe_image(image)
+    return (image, mask, desc)
+```
+
+## Sending UI data from a node
+
+To have a node update the browser UI (e.g., display a preview image or a text result), return a dict with `"ui"` and `"result"` keys instead of a plain tuple:
+
+```python
+def process(self, image):
+    result = do_work(image)
+    return {
+        "ui": {"text": ["Processing complete!"]},
+        "result": (result,),
+    }
+```
+
+The contents of `"ui"` are sent to the browser as the `output` field of the `executed` WebSocket message.
+
+## Execution control
+
+### `IS_CHANGED` (classmethod)
+
+By default, ComfyUI re-executes a node only when one of its inputs changes. Override `IS_CHANGED` to provide a custom freshness check. Return a value that changes when the node should re-run; return the same value to allow caching.
+
+```python
+@classmethod
+def IS_CHANGED(cls, image_path):
+    import hashlib
+    with open(image_path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+```
+
+<Warning>
+  Do not return `True` from `IS_CHANGED`. Because `True == True`, ComfyUI treats it as "unchanged" and skips execution. Use `float("NaN")` if you want the node to always re-execute (though this prevents caching optimizations).
+</Warning>
+
+### `VALIDATE_INPUTS` (classmethod)
+
+Called before the workflow runs. Return `True` to pass, or an error string to abort execution.
+
+```python
+@classmethod
+def VALIDATE_INPUTS(cls, strength):
+    if strength < 0:
+        return "Strength must be non-negative"
+    return True
+```
+
+## The `__init__.py` file
+
+ComfyUI loads each subdirectory of `custom_nodes/` as a Python package. Your `__init__.py` must export `NODE_CLASS_MAPPINGS` and `NODE_DISPLAY_NAME_MAPPINGS`. Export `WEB_DIRECTORY` if you have frontend JavaScript.
+
+```python
+# custom_nodes/my_node_pack/__init__.py
+
+from .nodes import InvertImageNode, MyOtherNode
+
+NODE_CLASS_MAPPINGS = {
+    "InvertImage": InvertImageNode,
+    "MyOtherNode": MyOtherNode,
+}
+
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "InvertImage": "Invert Image",
+    "MyOtherNode": "My Other Node",
+}
+
+# Optional: include JavaScript extensions
+WEB_DIRECTORY = "./js"
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
+```
+
+The dict keys in `NODE_CLASS_MAPPINGS` are the internal node identifiers used in workflow JSON files. Choose names that are unique across all installed custom nodes to avoid collisions.
+
+<Tip>
+  Bootstrap a new node pack with `comfy node scaffold` (requires [comfy-cli](https://docs.comfy.org/comfy-cli/getting-started)). The cookiecutter template sets up the directory structure, sample node, `pyproject.toml`, and optional React frontend boilerplate for you.
+</Tip>
+
+## Sending custom WebSocket messages
+
+Your node can push real-time messages to the browser from inside the processing function:
+
+```python
+from server import PromptServer
+
+def process(self, images, node_id):
+    best_index = pick_best(images)
+    PromptServer.instance.send_sync(
+        "my_pack.image_selected",
+        {"node": node_id, "index": best_index},
+    )
+    return (images[best_index].unsqueeze(0),)
+```
+
+Listen for `"my_pack.image_selected"` on the JavaScript side with `api.addEventListener`. Include `"node_id": "UNIQUE_ID"` in `INPUT_TYPES` under the `"hidden"` key to receive the node's ID at runtime.

@@ -1,0 +1,121 @@
+---
+title: "ComfyUI Nodes — The Building Blocks"
+sidebarTitle: "Nodes"
+description: "Everything you need to know about ComfyUI nodes: states, data types, connections, appearance, context menus, and the subgraph feature."
+---
+
+Nodes are the fundamental building blocks of every ComfyUI workflow. Each node is a self-contained functional unit: it accepts typed inputs, runs a specific operation — loading a model, encoding text, denoising a latent image — and produces typed outputs that connect to the next node in the chain. By wiring nodes together you build pipelines of arbitrary complexity without writing a single line of code.
+
+## Node States
+
+A node can be in one of four states at any given time. The visual styling of the node header changes to reflect its current state.
+
+| State | Appearance | Meaning |
+|-------|-----------|---------|
+| **Normal** | Default styling | The node is idle and ready to run. |
+| **Running** | Highlighted border | The workflow is executing and this node is currently processing. |
+| **Error** | Red highlight on the affected input | The node received invalid input or encountered a runtime error. Hover over the red input to see the error message. |
+| **Missing** | Distinct warning style | The node definition cannot be found on your installation. |
+
+### Missing Node: Two Causes
+
+When a node shows as **Missing**, there are two possible reasons:
+
+- **ComfyCore node missing** — Your ComfyUI installation is out of date. The workflow was built with a newer version of ComfyUI. Update ComfyUI to restore the node.
+- **Custom node missing** — The workflow uses a third-party custom node that you haven't installed. Use [ComfyUI Manager](https://docs.comfy.org/manager/overview) to search for and install the missing extension.
+
+## Data Types and Connection Colors
+
+Connections between nodes carry typed data. ComfyUI enforces type safety: you can only connect an output to an input of the same type. Each data type has a distinct color so you can identify compatible connections at a glance.
+
+| Data Type | Color |
+|-----------|-------|
+| Diffusion model (UNet) | Lavender |
+| CLIP model | Yellow |
+| VAE model | Rose |
+| Conditioning | Orange |
+| Latent image | Pink |
+| Pixel image | Blue |
+| Mask | Green |
+| Number (integer or float) | Light green |
+| Mesh | Bright green |
+
+<Note>
+  ComfyUI continues to evolve and may add new data types in future releases.
+</Note>
+
+## Connecting and Disconnecting Nodes
+
+**To connect two nodes:** drag from an output dot on one node to a matching-color input dot on another node. The wire snaps into place when the types are compatible.
+
+**To disconnect:** click and drag the wire from its **input** end (the receiving node's dot). Release anywhere on the canvas to remove the connection. You can also right-click the midpoint of any wire to open a context menu with a disconnect option.
+
+<Tip>
+  When you drag from an output and release onto an empty area of the canvas, a context menu appears with suggested nodes that accept that data type — a fast way to extend your workflow.
+</Tip>
+
+## Node Appearance
+
+You can customise how any node looks to keep large workflows readable.
+
+- **Color** — Right-click the node and choose **Colors** to pick a header color.
+- **Title** — Double-click the node title to rename it to something descriptive.
+- **Size** — Drag any corner of the node to resize it. Useful for making text widgets larger.
+
+### Node Badges
+
+Each node displays a small badge in its corner showing whether it is a Comfy Core node (fox icon) or a custom node (package name). You can toggle badge visibility in **Settings → Appearance**.
+
+## Node Context Menu
+
+Right-click any node to open its context menu. The most important options are:
+
+- **Colors** — Set a custom header color for visual grouping.
+- **Title** — Rename the node inline.
+- **Clone / Copy / Delete** — Duplicate or remove the node.
+- **Mode** — Change how the node behaves during execution:
+
+| Mode | Behavior |
+|------|----------|
+| **Always** | Default. The node runs whenever its inputs change. |
+| **Never** | The node is completely skipped. Downstream nodes that depend on it will error because they receive no data. |
+| **Bypass** | The node is skipped, but ComfyUI passes its inputs through to downstream nodes unchanged. Useful for temporarily disabling a step without breaking the rest of the workflow. |
+
+## Selection Toolbox
+
+When you select one or more nodes, a floating **Selection Toolbox** appears above them. It gives you one-click access to the most common operations:
+
+- **Color** — Set the node color.
+- **Bypass** — Toggle Bypass mode so the node is skipped at runtime.
+- **Pin** — Lock the node's position on the canvas so it can't be accidentally moved.
+- **Delete** — Remove the selected node(s).
+- **Subgraph** — Package selected nodes into a reusable subgraph (see below).
+
+<Note>
+  If you don't need the Selection Toolbox, you can disable it in **Settings → Canvas**.
+</Note>
+
+## Subgraphs
+
+Subgraphs let you package a group of nodes into a single reusable node. This is ideal for complex operations you want to reuse across multiple workflows, or simply to tidy up a busy canvas.
+
+<Steps>
+  <Step title="Select the nodes you want to package">
+    Click or drag-select the nodes that should become the subgraph.
+  </Step>
+  <Step title="Click the Subgraph icon in the Selection Toolbox">
+    ComfyUI automatically detects the external-facing inputs and outputs of your selection and creates a subgraph node that exposes them.
+  </Step>
+  <Step title="Edit the subgraph (optional)">
+    Double-click the subgraph node to enter edit mode. Inside you will see **Input Slots** and **Output Slots** — the ports exposed to the outside world. Right-click any slot to rename or delete it. Press `Esc` or use the breadcrumb navigation at the top of the canvas to exit.
+  </Step>
+  <Step title="Publish to the Node Library (optional)">
+    Select the subgraph and click the **Publish (book)** icon in the Selection Toolbox, or choose **Add Subgraph to Library** from the toolbox menu. Give it a name and it becomes a reusable **Blueprint** node available from the Node Library.
+  </Step>
+</Steps>
+
+<Tip>
+  Subgraphs can be nested — you can place a subgraph inside another subgraph to build multi-level abstractions. The breadcrumb nav at the top of the canvas shows your current depth and lets you jump back to any level.
+</Tip>
+
+To convert a subgraph back to individual nodes, select it and click the same Subgraph icon in the Selection Toolbox, or choose the equivalent option in the right-click context menu.

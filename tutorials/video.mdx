@@ -1,0 +1,126 @@
+---
+title: "Video Generation in ComfyUI"
+sidebarTitle: "Video Generation"
+description: "Generate videos in ComfyUI using local models like Wan and AnimateDiff, or hosted Partner Nodes. Covers image-to-video and text-to-video workflows."
+---
+
+ComfyUI supports video generation through specialized nodes and models, giving you a node-based pipeline for everything from short animated clips to longer text-to-video sequences. You can run video models locally on your own GPU, or use hosted Partner Nodes (Kling, Luma, Wan, and others) that handle the heavy compute in the cloud and return video frames directly to your workflow. Either way, the video output integrates seamlessly with all other ComfyUI nodes — you can upscale frames, apply style transfers, or composite with locally generated images.
+
+<Warning>
+Video generation requires significantly more VRAM and processing time than image generation. A single 5-second clip at 720p can take several minutes on a consumer GPU and requires 12 GB VRAM or more. If your hardware is limited, consider using Partner Nodes for hosted video generation instead.
+</Warning>
+
+## Two Main Approaches
+
+<Tabs>
+  <Tab title="Image-to-Video (I2V)">
+    **Animate a still image.** You provide a single image (generated or uploaded) and the model produces a short video clip that brings the scene to life. This is the most common and controllable video generation approach — you know exactly what the first frame will look like.
+
+    **Popular local models:** Wan I2V, AnimateDiff
+    
+    **Hosted Partner Nodes:** Wan, Kling, Luma, MiniMax, ByteDance Seedance
+  </Tab>
+  <Tab title="Text-to-Video (T2V)">
+    **Generate a video directly from a text prompt.** No reference image is required. The model interprets your description and creates the full scene from scratch. Results are less predictable than I2V but give you maximum creative flexibility.
+
+    **Popular local models:** Wan T2V, AnimateDiff with empty latent
+    
+    **Hosted Partner Nodes:** Kling, Luma, Google Veo, ByteDance Seedance
+  </Tab>
+</Tabs>
+
+## Local Video Generation with Wan
+
+Wan is a state-of-the-art open-source video generation model that runs locally in ComfyUI. It supports both text-to-video and image-to-video generation.
+
+<Steps>
+  <Step title="Download the Wan model">
+    Download the Wan model weights from HuggingFace and place them in the appropriate `ComfyUI/models/` subdirectory. Refer to the model card for the exact folder — Wan models typically go in `models/diffusion_models/` or `models/checkpoints/` depending on the version.
+  </Step>
+
+  <Step title="Build a basic image-to-video workflow">
+    A minimal Wan image-to-video workflow uses these nodes in sequence:
+
+    ```
+    Load Image
+        │
+        ▼
+    Wan Image Encode   ←── Load Wan Model
+        │
+        ▼
+    KSampler (video)
+        │
+        ▼
+    Wan Video Decode
+        │
+        ▼
+    Save Video (or VHS Video Combine)
+    ```
+  </Step>
+
+  <Step title="Set your input image and prompt">
+    Upload your reference image in the **Load Image** node. Add positive and negative text prompts to guide the motion and style of the generated clip.
+  </Step>
+
+  <Step title="Configure the sampler">
+    Set the number of frames, frame rate, and denoising steps. More frames = longer clips, more VRAM, and more generation time. Start with 16–24 frames at 8 fps to test your setup before scaling up.
+  </Step>
+
+  <Step title="Run and review">
+    Press **Queue** (`Ctrl+Enter`). The output video is saved to `ComfyUI/output/` and displayed in the **Save Video** node preview.
+  </Step>
+</Steps>
+
+## AnimateDiff
+
+AnimateDiff is a motion module that plugs into standard Stable Diffusion 1.5 checkpoints, converting your existing image workflows into video generators without replacing your checkpoint.
+
+<Steps>
+  <Step title="Install the AnimateDiff custom nodes">
+    Install the **ComfyUI-AnimateDiff-Evolved** custom node pack via ComfyUI Manager. This adds the motion module loader and related nodes.
+  </Step>
+
+  <Step title="Download a motion module">
+    Download an AnimateDiff motion module (e.g. `mm_sd_v15_v2.ckpt`) and place it in `ComfyUI/custom_nodes/ComfyUI-AnimateDiff-Evolved/models/`.
+  </Step>
+
+  <Step title="Add the AnimateDiff Loader node">
+    In your existing SD 1.5 text-to-image workflow, add the **AnimateDiff Loader** node. Connect it between your checkpoint model and the KSampler. Set the number of frames.
+  </Step>
+
+  <Step title="Save as video">
+    Replace your **Save Image** node with a **VHS Video Combine** node (from the VideoHelperSuite custom node pack) to collect all frames and export them as a video file.
+  </Step>
+</Steps>
+
+<Note>
+AnimateDiff works only with SD 1.5-based checkpoints. It is not compatible with SDXL or Flux checkpoints. For SDXL-class video generation, use Wan or a Partner Node.
+</Note>
+
+## Hosted Video Generation with Partner Nodes
+
+If you want high-quality video without managing local model weights and VRAM constraints, Partner Nodes let you call cloud-hosted video APIs directly from your ComfyUI workflow. The returned frames are standard pixel images compatible with all downstream nodes.
+
+<Tip>
+Combine Partner Node video generation with local post-processing. For example: generate a base image with a local checkpoint → send to a **Kling** or **Luma** Partner Node for image-to-video → pipe the output frames through a local upscale model for a high-resolution final render.
+</Tip>
+
+Available video Partner Nodes include:
+
+| Provider | Highlights |
+|---|---|
+| **Wan (hosted)** | Open-source model hosted in the cloud; text-to-video and image-to-video |
+| **Kling** | High-quality motion; supports camera control and audio generation |
+| **Luma Ray** | Fast generation; strong temporal coherence |
+| **Google Veo** | High-fidelity generation; supports 4K output |
+| **ByteDance Seedance** | Multi-resolution; image-to-video and text-to-video |
+| **MiniMax Hailuo** | Strong motion quality; fast turnaround |
+
+See the [Partner Nodes Overview](/partner-nodes/overview) for setup requirements including account login and credits.
+
+## Tips for Better Results
+
+- **Start short.** Generate 2–4 second clips first to validate motion and composition before committing to a longer, more expensive generation.
+- **Use a strong reference image.** For image-to-video, the quality and composition of your input image heavily influences the output. Generate a polished still image first.
+- **Prompt for motion.** Explicitly describe the motion in your prompt (e.g. "camera slowly zooming in," "hair blowing in the wind," "walking forward"). Generic prompts tend to produce static or flickery clips.
+- **Lower your frame count on first pass.** On local models, generate at 16 frames to check motion quality, then scale up to 48–96 frames for your final render.

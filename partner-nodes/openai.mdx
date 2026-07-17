@@ -1,0 +1,151 @@
+---
+title: "OpenAI Partner Nodes — GPT-Image-1 & DALL-E 3"
+sidebarTitle: "OpenAI"
+description: "Use OpenAI's GPT-Image-1 and DALL-E 3 inside ComfyUI workflows. Generate and edit images with OpenAI's latest models, then chain with any local node."
+---
+
+ComfyUI's OpenAI Partner Nodes bring two of OpenAI's image generation models directly into your workflow canvas: **GPT-Image-1** (the model powering ChatGPT's image generation) and **DALL-E 3**. Both nodes return standard ComfyUI `IMAGE` tensors, so you can pipe them into any downstream node — an upscaler, a ControlNet, a video model — exactly as you would with a locally generated image.
+
+Before using either node, make sure you meet the [Partner Nodes prerequisites](/partner-nodes/overview): you must be logged in to a Comfy account with a positive credit balance, and you must be accessing ComfyUI from `localhost` or `127.0.0.1` (or use an API Key for other environments).
+
+## GPT-Image-1
+
+GPT-Image-1 is OpenAI's most capable image generation model — the same model used by ChatGPT's image generation feature. In ComfyUI it supports text-to-image generation, image-to-image editing, and inpainting via a mask.
+
+### Parameters
+
+**Required input:**
+
+| Parameter | Type | Description |
+|---|---|---|
+| `prompt` | Text | Description of the image you want to generate. Supports multi-line, detailed prompts. |
+
+**Widget parameters:**
+
+| Parameter | Options | Default | Description |
+|---|---|---|---|
+| `quality` | `low`, `medium`, `high` | `low` | Higher quality uses more tokens and costs more credits. |
+| `background` | `opaque`, `transparent` | `opaque` | Whether to return a transparent background. |
+| `size` | `auto`, `1024x1024`, `1024x1536`, `1536x1024` | `auto` | Output image dimensions. |
+| `n` | 1–8 | 1 | Number of images to generate per run. |
+| `seed` | 0–2147483647 | 0 | Random seed for reproducibility. |
+
+**Optional inputs:**
+
+| Parameter | Type | Description |
+|---|---|---|
+| `image` | IMAGE | Reference image for image-to-image editing. |
+| `mask` | MASK | Inpainting mask. White areas are replaced; black areas are preserved. Mask and image must be the same size. |
+
+### Text-to-Image Workflow
+
+<Steps>
+  <Step title="Add the GPT-Image-1 node">
+    Right-click the canvas, search for **OpenAI GPT-Image-1**, and add it. Connect a **Text** primitive node (or a **CLIP Text Encode** pass-through) to the `prompt` input.
+  </Step>
+
+  <Step title="Set quality and size">
+    Choose your desired `quality` and `size`. Start with `quality: low` for fast iteration, then switch to `high` for final renders.
+  </Step>
+
+  <Step title="Connect Save Image and run">
+    Wire the `IMAGE` output to a **Save Image** node. Press **Queue** (`Ctrl+Enter`). The API call typically completes in 10–30 seconds depending on quality settings.
+  </Step>
+</Steps>
+
+### Image-to-Image Workflow
+
+<Steps>
+  <Step title="Add a Load Image node">
+    Load your reference image with a **Load Image** node. Connect its output to the `image` input on **GPT-Image-1**.
+  </Step>
+
+  <Step title="Describe the edit in your prompt">
+    Write a prompt that describes what you want to change. For example: `"Change the background to a snowy mountain landscape while keeping the subject unchanged."`
+  </Step>
+
+  <Step title="Run the workflow">
+    Queue the workflow. GPT-Image-1 will generate an edited version of your image guided by the prompt.
+  </Step>
+</Steps>
+
+### Inpainting Workflow
+
+<Steps>
+  <Step title="Load your image and create a mask">
+    Add a **Load Image** node. Right-click it and choose **Open in MaskEditor** to draw the inpainting mask. White areas will be replaced; black areas are preserved.
+  </Step>
+
+  <Step title="Connect the mask">
+    Connect the mask output to the `mask` input on **GPT-Image-1**. Connect the image output to the `image` input.
+  </Step>
+
+  <Step title="Describe the replacement content">
+    Write a prompt describing what should fill the masked area. Run the workflow.
+  </Step>
+</Steps>
+
+<Tip>
+Combine GPT-Image-1 with a local video model for a powerful image-to-video pipeline: generate a polished image with GPT-Image-1 → connect the output to a **Wan Image-to-Video** node → render an animated clip, all in one ComfyUI workflow.
+</Tip>
+
+## DALL-E 3
+
+DALL-E 3 is OpenAI's text-to-image model with strong prompt adherence and style control. Unlike GPT-Image-1, DALL-E 3 is text-only (no image or mask inputs) but offers a `style` parameter that controls the visual character of the output.
+
+### Parameters
+
+**Required input:**
+
+| Parameter | Type | Description |
+|---|---|---|
+| `prompt` | Text | Description of the image to generate. |
+
+**Widget parameters:**
+
+| Parameter | Options | Default | Description |
+|---|---|---|---|
+| `quality` | `standard`, `hd` | `standard` | `hd` generates finer details and more consistent images at higher credit cost. |
+| `style` | `natural`, `vivid` | `natural` | `vivid` produces hyper-realistic, dramatic images; `natural` produces softer, less exaggerated results. |
+| `size` | `1024x1024`, `1024x1792`, `1792x1024` | `1024x1024` | Square or portrait/landscape rectangular output. |
+| `seed` | 0–2147483647 | 0 | Random seed. |
+
+### DALL-E 3 Workflow
+
+<Steps>
+  <Step title="Add the DALL-E 3 node">
+    Search for **OpenAI DALL·E 3** on the canvas. Connect your prompt text to the `prompt` input.
+  </Step>
+
+  <Step title="Choose style and quality">
+    Set `style` to `vivid` for bold, cinematic results or `natural` for realistic photography-style outputs. Set `quality` to `hd` for final renders.
+  </Step>
+
+  <Step title="Run and save">
+    Connect the output to **Save Image** and queue the workflow.
+  </Step>
+</Steps>
+
+## Credit Costs
+
+<Note>
+GPT-Image-1 is billed by API tokens (variable cost based on quality and image size), while DALL-E 3 has fixed per-run pricing. Check **Settings → Credits** for your current balance and usage history. See the [Pricing page](/partner-nodes/pricing) for full cost tables.
+</Note>
+
+| Node | Approximate Cost |
+|---|---|
+| DALL-E 3 (standard, 1024×1024) | 8.44 credits / run |
+| DALL-E 3 (hd, 1024×1024) | 16.88 credits / run |
+| GPT-Image-1 (low quality) | ~5–15 credits / image |
+| GPT-Image-1 (high quality) | ~30–80 credits / image |
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Partner Nodes Overview" icon="grid" href="/partner-nodes/overview">
+    Setup requirements, account login, and how to disable Partner Nodes.
+  </Card>
+  <Card title="FLUX Partner Nodes" icon="bolt" href="/partner-nodes/flux">
+    Use Black Forest Labs' FLUX.1 Kontext and FLUX.1 Pro Ultra nodes for image editing and high-resolution generation.
+  </Card>
+</CardGroup>

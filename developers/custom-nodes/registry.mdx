@@ -1,0 +1,165 @@
+---
+title: "Comfy Registry — Publish and Discover Custom Nodes"
+sidebarTitle: "Registry"
+description: "Publish your ComfyUI custom nodes to the Comfy Registry for versioning, security scanning, and discoverability through ComfyUI-Manager worldwide."
+---
+
+The [Comfy Registry](https://registry.comfy.org) is a public index of ComfyUI custom nodes. It provides semantic versioning, automated security scanning, and a searchable catalog that lets users discover your work. Publishing to the Registry makes your node installable and updatable directly through ComfyUI-Manager — the same channel millions of ComfyUI users already rely on.
+
+<Note>
+  The Registry is the backend that powers ComfyUI-Manager. When you publish a node to the Registry, it becomes available for installation, updating, and version-locking through the Manager UI with a single click. Users can also pin their workflows to specific node versions, ensuring reproducibility over time.
+</Note>
+
+## Why publish to the Registry?
+
+**Semantic versioning** — Users understand whether your update is a patch, minor feature, or breaking change. Workflows store the exact node version they were built with, so they remain reproducible even after you release new versions.
+
+**Security scanning** — Every published version is scanned for suspicious patterns (custom pip installs, arbitrary system calls, etc.). Nodes that pass the scan receive a verification badge in ComfyUI-Manager.
+
+**Discoverability** — Your node is searchable at [registry.comfy.org](https://registry.comfy.org) and surfaced to anyone browsing ComfyUI-Manager.
+
+**Immutable releases** — Once a version is published, it cannot be changed. This guarantees that users who pin to a version always get exactly what they installed originally.
+
+## Publishing your first node
+
+<Steps>
+  <Step title="Create a publisher account">
+    Visit [registry.comfy.org](https://registry.comfy.org) and sign up. Choose your **Publisher ID** carefully — it is globally unique, appears in your node's URL, and cannot be changed after creation.
+
+    Your Publisher ID is visible on your profile page after the `@` symbol.
+  </Step>
+
+  <Step title="Create a Registry API key">
+    On the [Registry nodes page](https://registry.comfy.org/nodes), click your publisher name to open the publisher settings, then create an API key.
+
+    Save the key securely — if you lose it, generate a new one.
+
+    <Warning>
+      This API key is only for publishing nodes to the Registry. It is separate from API keys used to call paid partner nodes in workflows.
+    </Warning>
+  </Step>
+
+  <Step title="Add pyproject.toml metadata">
+    In your node's root directory, run:
+
+    ```bash
+    comfy node init
+    ```
+
+    This generates a `pyproject.toml` file. Fill in your Publisher ID and the other fields:
+
+    ```toml
+    [project]
+    name = "my-awesome-node"         # Unique identifier — immutable after creation
+    description = "Does something great with images"
+    version = "1.0.0"                # Semantic version: MAJOR.MINOR.PATCH
+    license = { file = "LICENSE.txt" }
+    dependencies = []                # Auto-populated from requirements.txt
+
+    [project.urls]
+    Repository = "https://github.com/you/my-awesome-node"
+
+    [tool.comfy]
+    PublisherId = "your-publisher-id"          # From your Registry profile
+    DisplayName = "My Awesome Node"            # Shown in ComfyUI-Manager
+    Icon = "https://example.com/icon.png"      # PNG/SVG, max 800×400 px
+    ```
+
+    Commit `pyproject.toml` to your repository.
+  </Step>
+
+  <Step title="Publish">
+    <Tabs>
+      <Tab title="comfy-cli (manual)">
+        ```bash
+        comfy node publish
+        ```
+
+        When prompted, paste your Registry API key. On success you'll see:
+
+        ```
+        Version 1.0.0 Published.
+        See it here: https://registry.comfy.org/your-publisher-id/my-awesome-node
+        ```
+      </Tab>
+      <Tab title="GitHub Actions (automated)">
+        Add your API key as a GitHub repository secret named `REGISTRY_ACCESS_TOKEN`, then create `.github/workflows/publish_action.yml`:
+
+        ```yaml
+        name: Publish to Comfy Registry
+        on:
+          workflow_dispatch:
+          push:
+            branches:
+              - main
+            paths:
+              - "pyproject.toml"   # triggers on version bump
+
+        jobs:
+          publish-node:
+            name: Publish Custom Node to Registry
+            runs-on: ubuntu-latest
+            steps:
+              - name: Check out code
+                uses: actions/checkout@v4
+              - name: Publish Custom Node
+                uses: Comfy-Org/publish-node-action@main
+                with:
+                  personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
+        ```
+
+        Now every time you bump the version in `pyproject.toml` and push to `main`, the workflow publishes the new version automatically.
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+## Releasing new versions
+
+To publish an update, increment the version field in `pyproject.toml` following [semantic versioning](https://semver.org/):
+
+| Change type | Version bump | Example |
+|-------------|-------------|---------|
+| Bug fix | Patch | `1.0.0` → `1.0.1` |
+| New feature (backwards-compatible) | Minor | `1.0.0` → `1.1.0` |
+| Breaking change | Major | `1.0.0` → `2.0.0` |
+
+Then publish again with `comfy node publish` or push the updated `pyproject.toml` to trigger CI.
+
+## Excluding files from the published archive
+
+By default, `comfy node publish` packages every file tracked by git. Create a `.comfyignore` file (same syntax as `.gitignore`) to exclude development-only files:
+
+```
+# .comfyignore
+tests/
+docs/
+*.psd
+.vscode/
+```
+
+Files ignored by `.gitignore` are already excluded. `.comfyignore` filters additional files that are in git but should not ship to users.
+
+## Deprecating a version
+
+If you discover a problem in a published version, deprecate it instead of trying to modify it (published versions are immutable).
+
+1. Go to [registry.comfy.org](https://registry.comfy.org) and navigate to your node.
+2. Select the version you want to deprecate.
+3. Click **More actions → Deprecate**.
+
+Users who have that version installed will see a deprecation notice in ComfyUI-Manager and be prompted to upgrade.
+
+## Claiming an existing node
+
+If your node is already listed in ComfyUI-Manager (from the legacy `custom-node-list.json`) but not yet on the Registry, you can claim it to take ownership. Claiming links the existing install base to your Registry publisher account without breaking existing installations.
+
+Visit your publisher page on [registry.comfy.org](https://registry.comfy.org) and follow the **Claim a node** flow. You will need to verify ownership of the GitHub repository.
+
+## Registry node FAQ
+
+**Can I change a published version?** No. Versions are immutable to guarantee stability for users who depend on them. Publish a new version with your fix instead.
+
+**Are node names globally unique?** Yes. The `name` field in `pyproject.toml` is a globally unique identifier. Choose it carefully — it cannot change after the first publish.
+
+**What do the security checks look for?** The scanner flags custom pip package installs, arbitrary system calls, obfuscated code, and other suspicious patterns. See the [Registry Standards](https://docs.comfy.org/registry/standards) page for the full list.

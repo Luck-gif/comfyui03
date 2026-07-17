@@ -1,0 +1,149 @@
+{
+  "projectType": "ai-ml",
+  "projectName": "ComfyUI",
+  "projectDescription": "A powerful, modular node-based visual programming environment for building and running generative AI workflows that produce images, video, audio, and 3D content.",
+  "theme": "maple",
+  "primaryColor": "#4c348c",
+  "lightColor": "#f0f85a",
+  "darkColor": "#8c8c44",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Docs",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "get-started/introduction",
+              "get-started/cloud",
+              "get-started/first-generation"
+            ]
+          },
+          {
+            "group": "Installation",
+            "pages": [
+              "installation/desktop",
+              "installation/windows-portable",
+              "installation/manual",
+              "installation/system-requirements",
+              "installation/update"
+            ]
+          },
+          {
+            "group": "Interface",
+            "pages": [
+              "interface/overview",
+              "interface/nodes",
+              "interface/workflows",
+              "interface/shortcuts",
+              "interface/settings"
+            ]
+          },
+          {
+            "group": "Tutorials",
+            "pages": [
+              "tutorials/text-to-image",
+              "tutorials/image-to-image",
+              "tutorials/inpainting",
+              "tutorials/lora",
+              "tutorials/upscaling",
+              "tutorials/video",
+              "tutorials/controlnet"
+            ]
+          },
+          {
+            "group": "Partner Nodes",
+            "pages": [
+              "partner-nodes/overview",
+              "partner-nodes/pricing",
+              "partner-nodes/openai",
+              "partner-nodes/flux"
+            ]
+          },
+          {
+            "group": "Custom Nodes",
+            "pages": [
+              "custom-nodes/manager",
+              "custom-nodes/installing",
+              "custom-nodes/troubleshooting"
+            ]
+          },
+          {
+            "group": "Support",
+            "pages": [
+              "support/troubleshooting",
+              "support/account",
+              "support/billing",
+              "support/contact"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developers",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "developers/overview",
+              "developers/api-options",
+              "developers/workflow-api-format"
+            ]
+          },
+          {
+            "group": "Cloud API",
+            "pages": [
+              "developers/cloud/overview",
+              "developers/cloud/authentication",
+              "developers/cloud/submit-workflow",
+              "developers/cloud/monitor-jobs",
+              "developers/cloud/download-outputs"
+            ]
+          },
+          {
+            "group": "Server API",
+            "pages": [
+              "developers/server/overview",
+              "developers/server/routes",
+              "developers/server/websockets",
+              "developers/server/startup-flags"
+            ]
+          },
+          {
+            "group": "Custom Node Dev",
+            "pages": [
+              "developers/custom-nodes/overview",
+              "developers/custom-nodes/python-backend",
+              "developers/custom-nodes/javascript-frontend",
+              "developers/custom-nodes/registry"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Node-based visual workflow builder for generative AI",
+    "Supports image, video, audio, and 3D content generation",
+    "Comfy Cloud: zero-install hosted version with powerful GPUs",
+    "Desktop app for Windows, macOS, and Linux",
+    "Partner Nodes for accessing closed-source AI models (FLUX, GPT-Image, etc.)",
+    "Custom node ecosystem via ComfyUI-Manager and Registry",
+    "Local and Cloud REST + WebSocket APIs",
+    "MCP (Model Context Protocol) integration for AI agents",
+    "Subgraph support for reusable workflow components",
+    "Partial execution and caching for faster iteration"
+  ],
+  "publicApiSurface": [
+    "POST /api/prompt — submit a workflow for execution",
+    "GET /api/queue — get queue information",
+    "GET /api/history/{prompt_id} — get job history",
+    "GET /api/view — download output files",
+    "WebSocket /ws — real-time execution progress",
+    "GET /object_info — list available nodes and their inputs",
+    "POST /interrupt — stop current execution",
+    "GET /system_stats — system statistics",
+    "Cloud API base URL: https://cloud.comfy.org",
+    "X-API-Key header authentication for Cloud API"
+  ]
+}

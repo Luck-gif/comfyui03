@@ -1,0 +1,135 @@
+---
+title: "Your First Image Generation with ComfyUI"
+sidebarTitle: "First Generation"
+description: "Run your first text-to-image workflow in ComfyUI. Load the default workflow, install a checkpoint model, and generate your first AI image step by step."
+---
+
+This guide walks you through your first text-to-image generation on a **local ComfyUI installation**. If you haven't installed ComfyUI yet, choose a method below before continuing. If you'd rather skip installation entirely, [Comfy Cloud](/get-started/cloud) lets you generate in the browser with no setup.
+
+<Note>
+  **Not installed yet?** Pick your platform:
+  - [Desktop App](/installation/desktop) — recommended for most users (Windows, macOS, Debian Linux)
+  - [Windows Portable](/installation/windows-portable) — extract and run, always on the latest nightly build
+  - [Manual Install](/installation/manual) — full control on any platform or GPU type
+</Note>
+
+## Text-to-image basics
+
+Text-to-image (txt2img) is the foundation of AI image generation. You provide a **positive prompt** describing what you want to see, an optional **negative prompt** describing what to exclude, and a **checkpoint model** that does the actual drawing. ComfyUI wires these together as nodes on a canvas so you can see — and modify — every step.
+
+## Step 1 — Launch ComfyUI
+
+Start ComfyUI using your install method and open the interface in your browser. The default address is `http://127.0.0.1:8188`.
+
+Once the canvas loads you are ready to continue.
+
+## Step 2 — Load the default text-to-image workflow
+
+ComfyUI normally auto-loads a default workflow on startup. You can also load it manually in three ways:
+
+<Tabs>
+  <Tab title="From a workflow template">
+    1. Click the **Fit View** button in the bottom-right corner of the canvas to ensure the workflow is visible.
+    2. Click the **Workflows** (folder) icon in the left sidebar.
+    3. Click **Browse example workflows** at the top of the Workflows panel.
+    4. Select the first template — **Image Generation** — to load it onto the canvas.
+  </Tab>
+  <Tab title="From an image with metadata">
+    Every image ComfyUI generates embeds its workflow as metadata. Save the workflow image below, then drag it directly onto the ComfyUI canvas — or use **Workflow → Open** to load it.
+
+    ![ComfyUI text-to-image workflow](https://raw.githubusercontent.com/Comfy-Org/example_workflows/refs/heads/main/text-to-image-workflow.png)
+  </Tab>
+  <Tab title="From a JSON file">
+    ComfyUI workflows can be exported and shared as `.json` files.
+
+    1. [Download text-to-image.json](https://github.com/Comfy-Org/docs/blob/main/public/text-to-image.json) from GitHub.
+    2. In ComfyUI, open **Workflow → Open** and select the downloaded file.
+  </Tab>
+</Tabs>
+
+## Step 3 — Install a checkpoint model
+
+ComfyUI does not ship with any models. When you load the default workflow without the required model present, ComfyUI shows a **missing model** warning. Click it to see the model name and a download link.
+
+The default workflow requires:  
+**`v1-5-pruned-emaonly-fp16.safetensors`**  
+([Hugging Face page](https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive/blob/main/v1-5-pruned-emaonly-fp16.safetensors))
+
+### Option A — Auto-download
+
+Click the **Download** button in the missing model dialog. ComfyUI fetches the model from Hugging Face automatically.
+
+<Tabs>
+  <Tab title="Desktop">
+    The file downloads into `<your install path>/ComfyUI/models/checkpoints/` automatically. Watch progress in the **Models** panel of the sidebar.
+  </Tab>
+  <Tab title="Portable">
+    Your browser starts a file download. When it finishes, move the file into:
+
+    ```
+    ComfyUI_windows_portable/ComfyUI/models/checkpoints/
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  Auto-download pulls from Hugging Face. If the download stalls or never starts, use the manual method below.
+</Note>
+
+### Option B — Manual download
+
+1. Visit the [model page on Hugging Face](https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive/blob/main/v1-5-pruned-emaonly-fp16.safetensors) and download `v1-5-pruned-emaonly-fp16.safetensors`.
+2. Place the file in the correct `checkpoints` folder for your install:
+
+<Tabs>
+  <Tab title="Desktop">
+    Open the model folder from inside the app:
+
+    1. Click the **app logo** in the top-left corner.
+    2. Go to **Help → Open Folder**.
+    3. Select **Open Models Folder**.
+
+    Copy the `.safetensors` file into the `checkpoints` subfolder.
+  </Tab>
+  <Tab title="Portable">
+    Place the file at:
+
+    ```
+    ComfyUI_windows_portable/ComfyUI/models/checkpoints/v1-5-pruned-emaonly-fp16.safetensors
+    ```
+  </Tab>
+  <Tab title="Manual install">
+    Place the file at:
+
+    ```
+    <ComfyUI repo root>/models/checkpoints/v1-5-pruned-emaonly-fp16.safetensors
+    ```
+  </Tab>
+</Tabs>
+
+After placing the file, refresh or restart ComfyUI so it detects the new model.
+
+## Step 4 — Run your first generation
+
+With the model installed:
+
+1. Press **R** to refresh the node definitions and update dropdown lists.
+2. In the **Load Checkpoint** node, click the model selector and confirm **v1-5-pruned-emaonly-fp16.safetensors** is selected. The arrows should not display `null`.
+3. Click the **Run** button in the toolbar, or press **Ctrl + Enter**.
+
+Wait for the workflow to complete. The generated image appears in the **Save Image** node on the canvas. Right-click it to save it to your local machine.
+
+<Tip>
+  Want to understand what each node does? The [Interface Guide](/interface/overview) explains the canvas, node connections, and the queue panel in detail.
+</Tip>
+
+## Troubleshooting
+
+### Load Checkpoint shows "null"
+
+The **Load Checkpoint** node shows `null` when no model files are found. Check the following:
+
+- Confirm the `.safetensors` file is in the correct `checkpoints` folder for your install type.
+- Refresh ComfyUI (press **R** or reload the page) after adding a model.
+- Restart ComfyUI if a refresh doesn't help — it re-scans model folders on startup.
+- If you configured `extra_model_paths.yaml`, verify the paths are correct and the file is saved in the ComfyUI root directory.

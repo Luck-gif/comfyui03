@@ -1,0 +1,296 @@
+---
+title: "ComfyUI Server API Routes Reference"
+sidebarTitle: "Routes"
+description: "Complete reference for all ComfyUI HTTP endpoints — queue workflows, manage the queue, upload files, query node definitions, and retrieve outputs."
+---
+
+ComfyUI exposes its functionality through a set of HTTP routes defined in `server.py`. You can call these routes from any HTTP client. The base URL is `http://127.0.0.1:8188` by default.
+
+## Core workflow routes
+
+These endpoints cover the full lifecycle of submitting a workflow and retrieving results.
+
+### `POST /prompt`
+
+Queue a workflow for execution.
+
+**Request body:**
+
+```json
+{
+  "prompt": { "<node_id>": { "class_type": "...", "inputs": { ... } } },
+  "client_id": "<your-uuid>"
+}
+```
+
+**Response:**
+
+```json
+{
+  "prompt_id": "550e8400-e29b-41d4-a716-446655440000",
+  "number": 3
+}
+```
+
+Returns `prompt_id` (use this to poll history) and `number` (position in the queue). On validation failure, the response contains `error` and `node_errors` fields instead.
+
+<ParamField body="prompt" type="object" required>
+  The workflow in API format. Each key is a node ID string; each value is an object with `class_type` and `inputs`.
+</ParamField>
+
+<ParamField body="client_id" type="string">
+  Your WebSocket client UUID. Progress messages for this prompt are routed to the matching WebSocket connection.
+</ParamField>
+
+<ParamField body="prompt_id" type="string">
+  Optional. Supply your own UUID for the prompt. A random one is assigned if omitted.
+</ParamField>
+
+---
+
+### `GET /queue`
+
+Get the current state of the execution queue.
+
+**Response:** Returns `queue_running` (currently executing prompt) and `queue_pending` (waiting prompts) arrays.
+
+---
+
+### `POST /queue`
+
+Manage queue items. Clear the entire queue or delete specific items.
+
+**Request body:**
+
+```json
+{ "clear": true }
+```
+
+or
+
+```json
+{ "delete": ["<prompt_id_1>", "<prompt_id_2>"] }
+```
+
+---
+
+### `POST /interrupt`
+
+Stop the currently executing workflow immediately.
+
+---
+
+### `GET /history`
+
+Retrieve the full execution history, including outputs, timings, and status for all completed prompts.
+
+---
+
+### `GET /history/{prompt_id}`
+
+Retrieve the execution record for a specific prompt.
+
+**Response example:**
+
+```json
+{
+  "<prompt_id>": {
+    "prompt": [ ... ],
+    "outputs": {
+      "9": {
+        "images": [
+          { "filename": "ComfyUI_00001_.png", "subfolder": "", "type": "output" }
+        ]
+      }
+    },
+    "status": { "status_str": "success", "completed": true }
+  }
+}
+```
+
+---
+
+## File routes
+
+### `GET /view`
+
+Download or preview an output file.
+
+<ParamField query="filename" type="string" required>
+  The filename returned in the history output object.
+</ParamField>
+
+<ParamField query="subfolder" type="string">
+  Subdirectory within the output/input folder.
+</ParamField>
+
+<ParamField query="type" type="string">
+  Folder type: `output`, `input`, or `temp`.
+</ParamField>
+
+---
+
+### `POST /upload/image`
+
+Upload an image to ComfyUI's input directory. Send as `multipart/form-data` with an `image` field.
+
+**Response:**
+
+```json
+{ "name": "uploaded_image.png", "subfolder": "", "type": "input" }
+```
+
+---
+
+### `POST /upload/mask`
+
+Upload a mask image. Same format as `/upload/image`.
+
+---
+
+## Node / model information routes
+
+### `GET /object_info`
+
+Return definitions for every registered node type — inputs, outputs, categories, and display names. Useful for building dynamic UIs or validating workflows.
+
+---
+
+### `GET /object_info/{node_class}`
+
+Return the definition for a single node class by its Python class name (e.g., `KSampler`).
+
+---
+
+### `GET /models`
+
+List all available model folder types (e.g., `checkpoints`, `loras`, `vae`).
+
+---
+
+### `GET /models/{folder}`
+
+List models available in a specific folder.
+
+```
+GET /models/checkpoints
+```
+
+---
+
+### `GET /embeddings`
+
+List all available textual inversion embedding names.
+
+---
+
+### `GET /extensions`
+
+List all loaded frontend extensions (custom nodes that registered a `WEB_DIRECTORY`).
+
+---
+
+## System routes
+
+### `GET /system_stats`
+
+Return system information including Python version, PyTorch version, device name, and VRAM usage.
+
+---
+
+### `POST /free`
+
+Release VRAM by unloading models from the GPU.
+
+**Request body:**
+
+```json
+{ "unload_models": true, "free_memory": true }
+```
+
+---
+
+## Custom routes
+
+If your custom node needs to receive messages from the frontend during execution, add a custom route in your node's Python code:
+
+```python
+from server import PromptServer
+from aiohttp import web
+
+routes = PromptServer.instance.routes
+
+@routes.post('/my_custom_endpoint')
+async def my_handler(request):
+    data = await request.post()
+    # data is a dict of the posted form values
+    MyNode.handle_message(data)
+    return web.json_response({"status": "ok"})
+```
+
+<Warning>
+  Define the handler function at module level, not inside a class. The `@routes.post` decorator performs significant registration work that does not behave correctly on bound methods.
+</Warning>
+
+Call your custom route from JavaScript using `api.fetchApi`:
+
+```javascript
+import { api } from "../../scripts/api.js";
+
+function sendMessage(nodeId, message) {
+    const body = new FormData();
+    body.append("node_id", nodeId);
+    body.append("message", message);
+    api.fetchApi("/my_custom_endpoint", { method: "POST", body });
+}
+```
+
+## End-to-end Python example
+
+The following example queues a workflow and polls `GET /history/{prompt_id}` until the job is complete, then downloads the output image.
+
+```python
+import json, time, urllib.request, urllib.parse
+
+SERVER = "127.0.0.1:8188"
+
+def queue_prompt(workflow: dict) -> str:
+    data = json.dumps({"prompt": workflow}).encode()
+    req = urllib.request.Request(f"http://{SERVER}/prompt", data=data)
+    return json.loads(urllib.request.urlopen(req).read())["prompt_id"]
+
+def poll_until_done(prompt_id: str, interval: float = 0.5) -> dict:
+    url = f"http://{SERVER}/history/{prompt_id}"
+    while True:
+        history = json.loads(urllib.request.urlopen(url).read())
+        if prompt_id in history:
+            return history[prompt_id]
+        time.sleep(interval)
+
+def download_image(filename: str, subfolder: str, folder_type: str) -> bytes:
+    params = urllib.parse.urlencode({
+        "filename": filename,
+        "subfolder": subfolder,
+        "type": folder_type,
+    })
+    return urllib.request.urlopen(f"http://{SERVER}/view?{params}").read()
+
+# --- Run it ---
+with open("workflow_api.json") as f:
+    workflow = json.load(f)
+
+prompt_id = queue_prompt(workflow)
+print(f"Queued as {prompt_id}")
+
+result = poll_until_done(prompt_id)
+for node_id, node_output in result["outputs"].items():
+    for img in node_output.get("images", []):
+        data = download_image(img["filename"], img["subfolder"], img["type"])
+        with open(img["filename"], "wb") as out:
+            out.write(data)
+        print(f"Saved {img['filename']} ({len(data)} bytes)")
+```
+
+<Tip>
+  For real-time completion detection without polling, connect a WebSocket before queuing and listen for the `executing` message with `node: null`. See the [WebSockets](/developers/server/websockets) page for details.
+</Tip>

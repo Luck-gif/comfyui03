@@ -1,0 +1,120 @@
+---
+title: "Image Upscaling in ComfyUI"
+sidebarTitle: "Upscaling"
+description: "Upscale images in ComfyUI using ESRGAN model-based upscaling or latent Hi-Res Fix. Learn which method to use and how to chain upscaling into any workflow."
+---
+
+Image upscaling converts a low-resolution image to a higher resolution while preserving — or intelligently reconstructing — detail. Rather than stretching pixels with simple interpolation, AI upscale models like ESRGAN analyze the image content and synthesize plausible high-frequency detail. In ComfyUI you have two primary upscaling strategies: **model-based upscaling** (run a dedicated upscale model on the pixel output) and **latent upscaling** (scale inside the latent space, then re-denoise with a KSampler — often called Hi-Res Fix). Both approaches are fully composable with any generation workflow.
+
+<Tip>
+For most use cases, generate at the model's native resolution first (512×512 for SD 1.5, 1024×1024 for SDXL), then upscale as a post-processing step. Generating at oversized resolutions directly tends to introduce compositional artefacts with many base models.
+</Tip>
+
+## Approach Comparison
+
+<Tabs>
+  <Tab title="Model-Based Upscaling">
+    **Best for:** Final-step quality upscaling, batch processing, maximum fidelity.
+
+    A dedicated upscale model (ESRGAN, RealESRGAN, SwinIR, etc.) takes your pixel image and outputs a higher-resolution version. The scale factor is fixed by the model (typically 2× or 4×). This approach is fast, deterministic, and does not require a diffusion model at upscale time.
+
+    **Workflow:** Load Image → Load Upscale Model → Upscale Image (Using Model) → Save Image
+  </Tab>
+  <Tab title="Latent Upscaling (Hi-Res Fix)">
+    **Best for:** Adding fine detail coherent with the original generation, creative upscaling.
+
+    You scale the latent tensor (not the pixel image), then run a second KSampler pass at a low denoising strength (e.g. `0.4–0.6`). The sampler refines detail while respecting the existing composition. This keeps everything within latent space until the final VAE decode.
+
+    **Workflow:** KSampler → Latent Upscale → KSampler (low denoise) → VAE Decode → Save Image
+  </Tab>
+</Tabs>
+
+## Model-Based Upscaling Workflow
+
+### Step 1 — Download an upscale model
+
+Visit [OpenModelDB](https://openmodeldb.info/) and search for a model suited to your content type. The model card shows the upscale multiplier (e.g. `4x`). For general-purpose work, start with **4x-ESRGAN**.
+
+<Tip>
+Filter OpenModelDB by your content type (photography, anime, illustration) to find the best-matched model. Different models produce noticeably different results even at the same scale factor.
+</Tip>
+
+### Step 2 — Install the model
+
+Place the downloaded `.pth` file in `ComfyUI/models/upscale_models/`. ComfyUI scans this folder at startup and makes the model available in the **Load Upscale Model** node.
+
+```
+ComfyUI/
+└── models/
+    └── upscale_models/
+        └── 4x-ESRGAN.pth
+```
+
+### Step 3 — Build the workflow
+
+<Steps>
+  <Step title="Add a Load Upscale Model node">
+    Right-click the canvas, search for **Load Upscale Model**, and add it. Select your upscale model file from the dropdown.
+  </Step>
+
+  <Step title="Add a Load Image node">
+    Add a **Load Image** node and upload the image you want to upscale. This can be the output of a prior generation workflow.
+  </Step>
+
+  <Step title="Add an Upscale Image (Using Model) node">
+    Add the **Upscale Image (Using Model)** node. Connect:
+    - `upscale_model` ← from **Load Upscale Model**
+    - `image` ← from **Load Image** (or from a VAE Decode output)
+  </Step>
+
+  <Step title="Save and run">
+    Connect the output to a **Save Image** node. Press **Queue** (`Ctrl+Enter`) to run. Your image will be upscaled by the model's built-in scale factor.
+  </Step>
+</Steps>
+
+## Latent Upscaling (Hi-Res Fix) Workflow
+
+The Hi-Res Fix technique upscales inside the latent space before decoding to pixels. This lets the KSampler add detail that is coherent with the original generation.
+
+<Steps>
+  <Step title="Complete a standard text-to-image generation">
+    Run a normal KSampler pass to generate your initial latent at base resolution (e.g. 512×512).
+  </Step>
+
+  <Step title="Add a Latent Upscale node">
+    Add a **Latent Upscale** node after the first KSampler. Set your target resolution (e.g. `1024×1024`) and choose an upscale method (`nearest-exact` is fast; `bilinear` or `bislerp` add slight smoothing).
+  </Step>
+
+  <Step title="Run a second KSampler at low denoise">
+    Add a second **KSampler** node. Connect the upscaled latent to it. Set `denoise` to a low value — typically `0.4–0.6`. Higher denoise adds more new detail but risks drifting from the original composition.
+  </Step>
+
+  <Step title="Decode and save">
+    Connect the second KSampler output to **VAE Decode**, then to **Save Image**. Run the workflow.
+  </Step>
+</Steps>
+
+<Note>
+The second KSampler in a Hi-Res Fix workflow must receive the same `MODEL` and `CONDITIONING` inputs as the first. Use the same positive and negative prompts, and the same checkpoint and LoRA stack.
+</Note>
+
+## Upscale Model Reference
+
+| Model | Best For | Notes |
+|---|---|---|
+| **RealESRGAN** | General-purpose photos and illustrations | Good all-rounder; widely available |
+| **BSRGAN** | Text, sharp edges, printed media | Excels at preserving hard edges |
+| **SwinIR** | Landscapes, natural textures | Keeps organic detail looking natural |
+| **4x-ESRGAN** | General use | Classic benchmark model; fast |
+
+<Tip>
+**Chain upscaling for extreme resolutions.** If you need an 8× result, chain two upscale nodes: a 2× model followed by a 4× model. Each step works on the output of the previous one. Always test at least two models on your content type — results vary significantly by subject matter.
+</Tip>
+
+## Chaining Upscaling with a Text-to-Image Workflow
+
+You can wire an upscale step directly to the end of any generation workflow. Connect the **VAE Decode** image output to the `image` input of **Upscale Image (Using Model)**, and save the upscaled result. This gives you a one-click generate-and-upscale pipeline with no manual steps in between.
+
+```
+KSampler → VAE Decode → Upscale Image (Using Model) → Save Image
+```

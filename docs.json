@@ -1,72 +1,137 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mintlify Starter Kit",
-  "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+  "name": "ComfyUI",
+  "theme": "maple",
+  "favicon": "https://media.brand.dev/afecccb7-9ce0-49a7-89ea-e6f41a96c6d9.png",
+  "logo": {
+    "light": "https://media.brand.dev/46c8f520-6b84-40d3-92f3-7d3e49af96b0.svg",
+    "dark": "https://media.brand.dev/46c8f520-6b84-40d3-92f3-7d3e49af96b0.svg"
   },
-  "favicon": "/favicon.svg",
+  "colors": {
+    "primary": "#4c348c",
+    "light": "#f0f85a",
+    "dark": "#8c8c44"
+  },
   "navigation": {
-    "pages": [
+    "tabs": [
       {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
+        "tab": "Docs",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "get-started/introduction",
+              "get-started/cloud",
+              "get-started/first-generation"
+            ]
+          },
+          {
+            "group": "Installation",
+            "pages": [
+              "installation/desktop",
+              "installation/windows-portable",
+              "installation/manual",
+              "installation/system-requirements",
+              "installation/update"
+            ]
+          },
+          {
+            "group": "Interface",
+            "pages": [
+              "interface/overview",
+              "interface/nodes",
+              "interface/workflows",
+              "interface/shortcuts",
+              "interface/settings"
+            ]
+          },
+          {
+            "group": "Tutorials",
+            "pages": [
+              "tutorials/text-to-image",
+              "tutorials/image-to-image",
+              "tutorials/inpainting",
+              "tutorials/lora",
+              "tutorials/upscaling",
+              "tutorials/video",
+              "tutorials/controlnet"
+            ]
+          },
+          {
+            "group": "Partner Nodes",
+            "pages": [
+              "partner-nodes/overview",
+              "partner-nodes/pricing",
+              "partner-nodes/openai",
+              "partner-nodes/flux"
+            ]
+          },
+          {
+            "group": "Custom Nodes",
+            "pages": [
+              "custom-nodes/manager",
+              "custom-nodes/installing",
+              "custom-nodes/troubleshooting"
+            ]
+          },
+          {
+            "group": "Support",
+            "pages": [
+              "support/troubleshooting",
+              "support/account",
+              "support/billing",
+              "support/contact"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developers",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "developers/overview",
+              "developers/api-options",
+              "developers/workflow-api-format"
+            ]
+          },
+          {
+            "group": "Cloud API",
+            "pages": [
+              "developers/cloud/overview",
+              "developers/cloud/authentication",
+              "developers/cloud/submit-workflow",
+              "developers/cloud/monitor-jobs",
+              "developers/cloud/download-outputs"
+            ]
+          },
+          {
+            "group": "Server API",
+            "pages": [
+              "developers/server/overview",
+              "developers/server/routes",
+              "developers/server/websockets",
+              "developers/server/startup-flags"
+            ]
+          },
+          {
+            "group": "Custom Node Dev",
+            "pages": [
+              "developers/custom-nodes/overview",
+              "developers/custom-nodes/python-backend",
+              "developers/custom-nodes/javascript-frontend",
+              "developers/custom-nodes/registry"
+            ]
+          }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
     ]
   },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/Comfy-Org/ComfyUI"
     }
   }
 }

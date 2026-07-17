@@ -1,0 +1,118 @@
+---
+title: "Comfy Cloud API Authentication with API Keys"
+sidebarTitle: "Authentication"
+description: "Generate a Comfy API key and authenticate every Cloud API request using the X-API-Key header. Includes curl, Python, and TypeScript examples."
+---
+
+Every request to the Comfy Cloud API must include your API key in the `X-API-Key` request header. There is no session-based or OAuth flow — every HTTP request carries the key directly. This applies to both REST endpoints and the WebSocket connection.
+
+## Subscription requirement
+
+API access requires an active **Standard**, **Creator**, or **Pro** subscription. The Free tier does not include API access. Check the [pricing page](https://www.comfy.org/cloud/pricing?utm_source=docs&utm_campaign=cloud-api) to choose a plan.
+
+## Generating an API key
+
+<Steps>
+  <Step title="Go to the platform login page">
+    Navigate to [platform.comfy.org/login](https://platform.comfy.org/login) and sign in with your Comfy account.
+  </Step>
+  <Step title="Open the API Keys section">
+    In your account dashboard, locate the **API Keys** section in the profile or settings area.
+  </Step>
+  <Step title="Create a new key">
+    Click **+ New**, enter a descriptive name for the key (for example, `my-app-production`), and click **Generate**.
+  </Step>
+  <Step title="Copy and store the key immediately">
+    Your API key is displayed **only once** at creation time. Copy it to a secure location — a password manager or secrets vault — before closing the dialog. If you lose it, you must delete the key and create a new one.
+  </Step>
+</Steps>
+
+<Warning>
+  Never commit your API key to source control, include it in client-side code, or share it in public channels. If a key is exposed, delete it from [platform.comfy.org](https://platform.comfy.org) immediately and generate a replacement.
+</Warning>
+
+## Managing your keys
+
+From the [platform.comfy.org](https://platform.comfy.org) dashboard you can:
+
+- **View** all your keys by name and creation date (the key value itself is never shown again).
+- **Delete** a key that is compromised or no longer needed.
+- **Create multiple keys** — for example, one per application or environment — so you can rotate or revoke them independently.
+
+## Making authenticated requests
+
+Pass the key in the `X-API-Key` header on every request. Store the key in an environment variable and read it at runtime — never hardcode the value in your source files.
+
+<CodeGroup>
+
+```bash curl
+curl -X GET "https://cloud.comfy.org/api/user" \
+  -H "X-API-Key: $COMFY_CLOUD_API_KEY"
+```
+
+```python Python
+import os
+import requests
+
+API_KEY = os.environ["COMFY_CLOUD_API_KEY"]
+headers = {"X-API-Key": API_KEY}
+
+response = requests.get(
+    "https://cloud.comfy.org/api/user",
+    headers=headers,
+)
+response.raise_for_status()
+user = response.json()
+print(user)
+```
+
+```typescript TypeScript
+const API_KEY = process.env.COMFY_CLOUD_API_KEY!;
+
+const response = await fetch("https://cloud.comfy.org/api/user", {
+  headers: { "X-API-Key": API_KEY },
+});
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const user = await response.json();
+console.log(user);
+```
+
+</CodeGroup>
+
+## Setting the environment variable
+
+Set `COMFY_CLOUD_API_KEY` in your shell or deployment environment before running your application.
+
+```bash
+# In your terminal session
+export COMFY_CLOUD_API_KEY="your-api-key-here"
+
+# Or in a .env file (never commit this file)
+COMFY_CLOUD_API_KEY=your-api-key-here
+```
+
+For production deployments, use your platform's secrets management — for example, GitHub Actions secrets, AWS Secrets Manager, or Vercel environment variables.
+
+## Authentication errors
+
+If authentication fails, the API returns an HTTP `401 Unauthorized` response. Common causes:
+
+- The `X-API-Key` header is missing from the request.
+- The key value contains extra whitespace or was truncated when copied.
+- The key has been deleted from your account.
+- Your subscription plan does not include API access.
+
+<Tip>
+  Use a helper function to build your headers object in one place and reuse it across all API calls. This ensures the key is always included and makes future changes (such as key rotation) straightforward.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Submit a Workflow" icon="paper-plane" href="/developers/cloud/submit-workflow">
+    Make your first authenticated API call and submit a workflow for execution.
+  </Card>
+  <Card title="Cloud API Overview" icon="cloud" href="/developers/cloud/overview">
+    Review subscription tiers, credit consumption, and concurrent job limits.
+  </Card>
+</CardGroup>

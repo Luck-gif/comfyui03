@@ -1,0 +1,333 @@
+---
+title: "ComfyUI WebSocket API for Real-Time Progress"
+sidebarTitle: "WebSockets"
+description: "Connect to ComfyUI's WebSocket endpoint to receive real-time execution progress, node status, previews, and error events during workflow execution."
+---
+
+ComfyUI broadcasts live execution events over a WebSocket connection at `/ws`. By connecting before you queue a workflow, you receive every stage of the execution in real time — no polling needed. The same connection also delivers latent preview frames as binary messages when preview mode is enabled.
+
+## Connecting
+
+```
+ws://localhost:8188/ws?clientId=<your-uuid>
+```
+
+Generate a UUID for each session and pass it as `clientId`. When you submit a workflow with the same `client_id`, the server routes that workflow's progress messages to your WebSocket connection.
+
+```python
+import uuid, websocket
+
+client_id = str(uuid.uuid4())
+ws = websocket.WebSocket()
+ws.connect(f"ws://localhost:8188/ws?clientId={client_id}")
+```
+
+```javascript
+const clientId = crypto.randomUUID();
+const ws = new WebSocket(`ws://localhost:8188/ws?clientId=${clientId}`);
+```
+
+<Note>
+  Binary messages you receive on the WebSocket are latent preview image frames (PNG bytes with an 8-byte header) emitted during sampling when `--preview-method` is set to anything other than `none`. Skip or decode them as needed.
+</Note>
+
+## Message format
+
+All text messages are JSON objects with the shape:
+
+```json
+{
+  "type": "<event_type>",
+  "data": { ... }
+}
+```
+
+Check `message.type` to determine which event you received, then read `message.data` for the payload.
+
+## Event types
+
+The following events are emitted during workflow execution or when the queue state changes.
+
+### `status`
+
+The queue state changed. Sent whenever a prompt is added, removed, or finishes.
+
+```json
+{
+  "type": "status",
+  "data": {
+    "status": {
+      "exec_info": {
+        "queue_remaining": 2
+      }
+    }
+  }
+}
+```
+
+Use `data.status.exec_info.queue_remaining` to show a queue depth indicator.
+
+---
+
+### `execution_start`
+
+A prompt has started executing.
+
+```json
+{
+  "type": "execution_start",
+  "data": { "prompt_id": "<uuid>" }
+}
+```
+
+---
+
+### `execution_cached`
+
+One or more nodes were skipped because their outputs are cached from a previous run. Emitted once at the start of execution.
+
+```json
+{
+  "type": "execution_cached",
+  "data": {
+    "prompt_id": "<uuid>",
+    "nodes": ["1", "4", "5"]
+  }
+}
+```
+
+`data.nodes` is a list of node IDs whose cached outputs will be reused.
+
+---
+
+### `executing`
+
+A node just started executing. Also sent with `node: null` when the entire prompt finishes — this is the canonical "done" signal.
+
+```json
+{
+  "type": "executing",
+  "data": {
+    "node": "3",
+    "prompt_id": "<uuid>"
+  }
+}
+```
+
+**Completion signal:**
+
+```json
+{
+  "type": "executing",
+  "data": {
+    "node": null,
+    "prompt_id": "<uuid>"
+  }
+}
+```
+
+---
+
+### `progress`
+
+A node is reporting incremental progress (e.g., each sampling step in `KSampler`).
+
+```json
+{
+  "type": "progress",
+  "data": {
+    "node": "3",
+    "prompt_id": "<uuid>",
+    "value": 10,
+    "max": 20
+  }
+}
+```
+
+Use `data.value / data.max` to render a progress bar.
+
+---
+
+### `executed`
+
+A node finished and produced UI-displayable output (such as a preview image). Not emitted for every node — only for nodes that return a `{"ui": ..., "result": ...}` dict from their Python function.
+
+```json
+{
+  "type": "executed",
+  "data": {
+    "node": "9",
+    "prompt_id": "<uuid>",
+    "output": {
+      "images": [
+        { "filename": "ComfyUI_00001_.png", "subfolder": "", "type": "output" }
+      ]
+    }
+  }
+}
+```
+
+`data.output` contains whatever dictionary the node passed under the `"ui"` key.
+
+---
+
+### `execution_success`
+
+All nodes in the workflow completed successfully.
+
+```json
+{
+  "type": "execution_success",
+  "data": {
+    "prompt_id": "<uuid>",
+    "timestamp": 1714000000000
+  }
+}
+```
+
+---
+
+### `execution_error`
+
+The workflow failed. Inspect `data.exception_message` and `data.traceback` for details.
+
+```json
+{
+  "type": "execution_error",
+  "data": {
+    "prompt_id": "<uuid>",
+    "node_id": "3",
+    "node_type": "KSampler",
+    "exception_message": "CUDA out of memory",
+    "traceback": ["..."]
+  }
+}
+```
+
+---
+
+### `execution_interrupted`
+
+A node raised `InterruptProcessingException` (e.g., you called `POST /interrupt`).
+
+```json
+{
+  "type": "execution_interrupted",
+  "data": {
+    "prompt_id": "<uuid>",
+    "node_id": "3",
+    "node_type": "KSampler",
+    "executed": ["1", "4", "5"]
+  }
+}
+```
+
+`data.executed` lists the node IDs that completed before the interrupt.
+
+---
+
+## Custom messages
+
+Custom nodes can emit arbitrary message types from Python:
+
+```python
+from server import PromptServer
+
+PromptServer.instance.send_sync("my.node.progress", {
+    "node": node_id,
+    "percent": 42,
+})
+```
+
+Listen for them on the client with `api.addEventListener` (frontend JS) or by checking `message.type` in your WebSocket loop (external client).
+
+---
+
+## Full Python example — wait for completion and download outputs
+
+```python
+import json, uuid, urllib.request, urllib.parse, websocket
+
+SERVER = "127.0.0.1:8188"
+client_id = str(uuid.uuid4())
+
+
+def queue_prompt(workflow: dict) -> str:
+    payload = json.dumps({"prompt": workflow, "client_id": client_id}).encode()
+    req = urllib.request.Request(f"http://{SERVER}/prompt", data=payload)
+    return json.loads(urllib.request.urlopen(req).read())["prompt_id"]
+
+
+def get_history(prompt_id: str) -> dict:
+    url = f"http://{SERVER}/history/{prompt_id}"
+    return json.loads(urllib.request.urlopen(url).read())
+
+
+def download_image(filename: str, subfolder: str, folder_type: str) -> bytes:
+    params = urllib.parse.urlencode({
+        "filename": filename,
+        "subfolder": subfolder,
+        "type": folder_type,
+    })
+    return urllib.request.urlopen(f"http://{SERVER}/view?{params}").read()
+
+
+def run_workflow(workflow: dict) -> dict[str, list[bytes]]:
+    prompt_id = queue_prompt(workflow)
+
+    ws = websocket.WebSocket()
+    ws.connect(f"ws://{SERVER}/ws?clientId={client_id}")
+
+    try:
+        while True:
+            raw = ws.recv()
+            if isinstance(raw, bytes):
+                # Binary frame = latent preview image; skip or decode as needed
+                continue
+            msg = json.loads(raw)
+            if msg["type"] == "execution_error":
+                raise RuntimeError(msg["data"]["exception_message"])
+            if msg["type"] == "executing":
+                data = msg["data"]
+                if data["node"] is None and data["prompt_id"] == prompt_id:
+                    break  # done
+    finally:
+        ws.close()
+
+    history = get_history(prompt_id)[prompt_id]
+    output_images: dict[str, list[bytes]] = {}
+    for node_id, node_output in history["outputs"].items():
+        images = []
+        for img in node_output.get("images", []):
+            images.append(download_image(img["filename"], img["subfolder"], img["type"]))
+        if images:
+            output_images[node_id] = images
+    return output_images
+
+
+# --- Entry point ---
+with open("workflow_api.json") as f:
+    workflow = json.load(f)
+
+results = run_workflow(workflow)
+for node_id, imgs in results.items():
+    print(f"Node {node_id}: {len(imgs)} image(s)")
+    for i, data in enumerate(imgs):
+        with open(f"output_{node_id}_{i}.png", "wb") as f:
+            f.write(data)
+```
+
+<Tip>
+  Install `websocket-client` with `pip install websocket-client` to run the example above. The underlying WebSocket protocol is language-agnostic — use any WebSocket library in your preferred language.
+</Tip>
+
+## Receiving images directly via WebSocket
+
+If you want output images delivered over the WebSocket instead of saved to disk, use `SaveImageWebsocket` as your output node in the workflow. Binary frames for that node arrive as PNG bytes prefixed with an 8-byte metadata header — strip the first 8 bytes to get the raw image data.
+
+```python
+# Inside your ws.recv() loop:
+if isinstance(raw, bytes) and current_node == "save_image_websocket_node":
+    image_data = raw[8:]  # skip the 8-byte header
+    output_images.append(image_data)
+```

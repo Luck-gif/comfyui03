@@ -1,0 +1,245 @@
+---
+title: "ComfyUI Startup Flags CLI Reference"
+sidebarTitle: "Startup Flags"
+description: "Complete reference for all python main.py command-line flags: network, VRAM, precision, caching, attention, custom nodes, directories, and more."
+---
+
+Pass flags to `python main.py` to tune ComfyUI's behavior for your hardware and use case. Run `python main.py --help` at any time to see built-in help. All flags are defined in [`comfy/cli_args.py`](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy/cli_args.py).
+
+**Windows Portable** users can add flags to the `.bat` launcher (e.g., `run_nvidia_gpu.bat`).
+
+```bash
+# Common production server setup
+python main.py \
+  --listen 0.0.0.0 \
+  --port 8288 \
+  --disable-auto-launch \
+  --lowvram \
+  --preview-method latent2rgb
+```
+
+---
+
+## Network
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--listen [IP]` | `127.0.0.1` | IP address(es) to bind. Pass no value to listen on all IPv4 and IPv6 interfaces (`0.0.0.0 ::`). Accepts comma-separated addresses. |
+| `--port PORT` | `8188` | HTTP port. |
+| `--enable-cors-header [ORIGIN]` | off | Add CORS headers. Pass no value to allow all origins (`*`), or specify an origin like `https://myapp.com`. |
+| `--max-upload-size MB` | `100` | Maximum upload size in megabytes. |
+| `--tls-keyfile PATH` | — | Path to TLS private key file. Enables HTTPS; must be paired with `--tls-certfile`. |
+| `--tls-certfile PATH` | — | Path to TLS certificate file. Must be paired with `--tls-keyfile`. |
+| `--enable-compress-response-body` | off | Enable HTTP response compression. |
+
+```bash
+# Expose ComfyUI on your LAN
+python main.py --listen
+
+# HTTPS with your own certificate
+python main.py --port 8443 --tls-keyfile key.pem --tls-certfile cert.pem
+
+# Allow a React dev server to call the API
+python main.py --enable-cors-header http://localhost:3000
+```
+
+---
+
+## VRAM and memory
+
+The VRAM mode flags are mutually exclusive — choose at most one.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--gpu-only` | — | Keep everything including text encoders and CLIP on the GPU at all times. |
+| `--highvram` | — | Do not offload models to CPU after use; keep them resident in GPU memory. |
+| `--lowvram` | — | Run text encoders on CPU to save VRAM. No-op when dynamic VRAM is enabled. |
+| `--novram` | — | More aggressive VRAM reduction than `--lowvram`; use when `--lowvram` is still not enough. |
+| `--cpu` | — | Run all inference on CPU. Slow but requires no GPU. |
+| `--reserve-vram GB` | auto | Reserve this many GB of VRAM for the OS and other applications. |
+| `--async-offload [STREAMS]` | on (Nvidia) | Asynchronous weight offloading. Optionally specify number of CUDA streams (default: 2). |
+| `--disable-async-offload` | — | Disable async offloading. |
+| `--disable-dynamic-vram` | — | Disable dynamic VRAM; use estimation-based model loading instead. |
+| `--enable-dynamic-vram` | auto (Nvidia) | Enable dynamic VRAM on systems where it is not the default. |
+| `--disable-smart-memory` | off | Aggressively offload to RAM rather than keeping models in VRAM between runs. |
+| `--fast-disk` | off | Prefer disk-backed dynamic loading over unpinned RAM. Good for fast NVMe drives. |
+| `--disable-pinned-memory` | off | Disable CUDA pinned memory allocations. |
+
+---
+
+## Precision
+
+### Global precision
+
+Flags in this group are mutually exclusive.
+
+| Flag | Description |
+|------|-------------|
+| `--force-fp32` | Force fp32 globally. |
+| `--force-fp16` | Force fp16 globally (also sets `--fp16-unet`). |
+
+### UNet / diffusion model precision
+
+| Flag | Description |
+|------|-------------|
+| `--fp32-unet` | Run the diffusion model in fp32. |
+| `--fp16-unet` | Run the diffusion model in fp16. |
+| `--bf16-unet` | Run the diffusion model in bf16. |
+| `--fp8_e4m3fn-unet` | Store UNet weights in fp8 (e4m3fn). |
+| `--fp8_e5m2-unet` | Store UNet weights in fp8 (e5m2). |
+
+### VAE precision
+
+| Flag | Description |
+|------|-------------|
+| `--fp16-vae` | Run VAE in fp16. May produce black images on some models. |
+| `--fp32-vae` | Run VAE in full fp32 precision. |
+| `--bf16-vae` | Run VAE in bf16. |
+| `--cpu-vae` | Run VAE on CPU (can be combined with a VAE precision flag). |
+
+### Text encoder precision
+
+| Flag | Description |
+|------|-------------|
+| `--fp16-text-enc` | Store text encoder weights in fp16. |
+| `--fp32-text-enc` | Store text encoder weights in fp32. |
+| `--bf16-text-enc` | Store text encoder weights in bf16. |
+| `--fp8_e4m3fn-text-enc` | Store text encoder weights in fp8 (e4m3fn). |
+| `--fp8_e5m2-text-enc` | Store text encoder weights in fp8 (e5m2). |
+
+---
+
+## Attention mechanism
+
+Attention implementation flags are mutually exclusive with each other. xFormers is preferred when installed; `--split` and `--quad` variants are ignored when xFormers is active.
+
+| Flag | Description |
+|------|-------------|
+| `--use-pytorch-cross-attention` | Use PyTorch 2.0 scaled dot-product attention. |
+| `--use-flash-attention` | Use FlashAttention. |
+| `--use-sage-attention` | Use Sage attention. |
+| `--use-split-cross-attention` | Split cross-attention optimization. |
+| `--use-quad-cross-attention` | Sub-quadratic cross-attention optimization. |
+| `--disable-xformers` | Disable xFormers even if installed. |
+| `--force-upcast-attention` | Force attention upcasting. May fix black image issues. |
+
+---
+
+## Performance and caching
+
+### Caching mode
+
+Only one caching mode flag can be active at a time.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--cache-ram [ACTIVE_GB] [INACTIVE_GB]` | on | RAM pressure cache. First value sets the active cache threshold (GB); optional second value sets the inactive threshold. Defaults to 10 % of system RAM (min 2 GB, max 10 GB) for active and 100 % (max 96 GB) for inactive. |
+| `--cache-lru N` | `0` (off) | LRU cache, keeping at most N node results. May increase RAM/VRAM usage. |
+| `--cache-classic` | — | Use the legacy aggressive caching strategy. |
+| `--cache-none` | — | Disable caching entirely; re-execute all nodes on every run. Minimizes RAM/VRAM usage. |
+
+### Experimental performance
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--fast [OPT...]` | off | Enable experimental optimizations that may affect quality or stability. Use `--fast` alone to enable all, or specify one or more: `fp16_accumulation`, `fp8_matrix_mult`, `cublas_ops`, `autotune`. |
+| `--deterministic` | off | Use slower deterministic PyTorch algorithms where possible. Does not guarantee bit-exact outputs in all cases. |
+
+```bash
+# Enable all fast optimizations
+python main.py --fast
+
+# Enable specific optimizations only
+python main.py --fast fp16_accumulation cublas_ops
+```
+
+---
+
+## Preview
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--preview-method METHOD` | `none` | Sampling preview method. Options: `none`, `auto`, `latent2rgb`, `taesd`. |
+| `--preview-size PX` | `512` | Maximum preview image dimension in pixels. |
+
+<Tip>
+  `latent2rgb` is a fast, approximate preview with no extra model required. `taesd` produces higher-quality previews but requires the TAESD model files to be present.
+</Tip>
+
+---
+
+## Custom nodes and API nodes
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--disable-all-custom-nodes` | off | Skip loading all custom nodes. Useful for troubleshooting. |
+| `--whitelist-custom-nodes FOLDER...` | — | Allow specific node folders to load even when `--disable-all-custom-nodes` is set. |
+| `--disable-api-nodes` | off | Disable API nodes and prevent the frontend from making outbound internet calls. |
+| `--disable-metadata` | off | Do not embed prompt metadata in output image files. |
+
+```bash
+# Diagnose a problem by disabling all custom nodes
+python main.py --disable-all-custom-nodes
+
+# Allow only one trusted node pack
+python main.py --disable-all-custom-nodes --whitelist-custom-nodes ComfyUI-Manager
+```
+
+---
+
+## Directories
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--base-directory PATH` | ComfyUI root | Base path for `models/`, `custom_nodes/`, `input/`, `output/`, `temp/`, and `user/`. |
+| `--output-directory PATH` | — | Override the output directory (overrides `--base-directory` for outputs). |
+| `--input-directory PATH` | — | Override the input directory. |
+| `--temp-directory PATH` | — | Override the temp directory. |
+| `--user-directory PATH` | — | Override the user directory (must be an absolute path that exists and is readable). |
+| `--extra-model-paths-config PATH` | — | Load additional `extra_model_paths.yaml` file(s). Can be specified multiple times. |
+
+---
+
+## Auto-launch and browser
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--auto-launch` | off | Open ComfyUI in the default browser on startup. |
+| `--disable-auto-launch` | off | Prevent the browser from opening. Use this for headless server operation. |
+| `--windows-standalone-build` | off | Windows Portable convenience mode; implies `--auto-launch`. |
+
+---
+
+## Logging and diagnostics
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--verbose [LEVEL]` | `INFO` | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`. Use `--verbose` alone to set `DEBUG`. |
+| `--log-stdout` | off | Send normal process output to stdout instead of stderr. |
+| `--dont-print-server` | off | Suppress server output from the console. |
+| `--multi-user` | off | Enable per-user isolated storage. |
+| `--quick-test-for-ci` | off | Initialize ComfyUI and exit immediately (CI smoke test). |
+
+---
+
+## Device and CUDA
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--cuda-device ID` | — | Comma-separated CUDA device IDs to use (e.g., `0` or `0,1`). Other devices are hidden. |
+| `--default-device ID` | — | Default device ID. Other devices remain visible. |
+| `--cuda-malloc` | auto (torch ≥ 2.0) | Enable `cudaMallocAsync`. |
+| `--disable-cuda-malloc` | — | Disable `cudaMallocAsync`. |
+| `--directml [DEVICE]` | — | Use `torch-directml`. Optional device index; defaults to `-1`. |
+
+---
+
+## Frontend and API
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--front-end-version SPEC` | `comfyanonymous/ComfyUI@latest` | Frontend version to download from GitHub, in the format `owner/repo@version`. |
+| `--front-end-root PATH` | — | Path to a local frontend build. Overrides `--front-end-version`. |
+| `--feature-flag KEY[=VALUE]` | — | Set a server feature flag. Omit the value to set it to `true`. Can be repeated. |
+| `--list-feature-flags` | — | Print known feature flags as JSON and exit. |
+| `--database-url URL` | `sqlite:///<ComfyUI>/user/comfyui.db` | Database connection URL. Use `sqlite:///:memory:` for an in-memory database. |

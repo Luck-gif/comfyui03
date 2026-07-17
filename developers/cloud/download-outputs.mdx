@@ -1,0 +1,291 @@
+---
+title: "Download Outputs from Comfy Cloud API Jobs"
+sidebarTitle: "Download Outputs"
+description: "Retrieve generated images, video, and audio from completed Comfy Cloud API jobs by following 302 redirects to temporary signed download URLs."
+---
+
+Once a job reaches the `completed` status, all generated files are available for download. The Cloud API stores outputs in cloud object storage and exposes them through a single endpoint that returns a temporary signed URL via an HTTP redirect. You must configure your HTTP client to follow that redirect to receive the actual file bytes.
+
+## Download endpoint
+
+```
+GET https://cloud.comfy.org/api/view
+```
+
+### Query parameters
+
+<ParamField query="filename" type="string" required>
+  The filename of the output file, as returned in the job outputs object (e.g. `ComfyUI_00001_.png`).
+</ParamField>
+
+<ParamField query="subfolder" type="string">
+  The subfolder path. For most outputs this is an empty string `""`.
+</ParamField>
+
+<ParamField query="type" type="string">
+  The file category. Use `"output"` for final generated files. Use `"temp"` for in-progress preview frames.
+</ParamField>
+
+### Response
+
+The endpoint returns **HTTP 302** with a `Location` header pointing to a time-limited signed URL in cloud object storage. Your HTTP client must follow this redirect automatically (or manually) to download the file content.
+
+<Warning>
+  Signed download URLs are **temporary**. Download your files promptly after a job completes — do not store the signed URL itself as a persistent reference. Always regenerate it by calling `/api/view` again if you need to re-download later.
+</Warning>
+
+## Understanding the output structure
+
+After a job completes, the outputs are organized by node ID — matching the node IDs in the workflow JSON you submitted. Each node's output contains arrays of file references for `images`, `video`, and/or `audio`.
+
+```json
+{
+  "9": {
+    "images": [
+      {
+        "filename": "ComfyUI_00001_.png",
+        "subfolder": "",
+        "type": "output"
+      }
+    ]
+  }
+}
+```
+
+The node ID `"9"` here corresponds to the `SaveImage` node (or another output node) in your workflow. To find which node IDs produce outputs, look for nodes with `class_type` values like `SaveImage`, `VHS_VideoCombine`, or other output-producing nodes in your workflow JSON.
+
+You can obtain the outputs object in two ways:
+- **Via WebSocket**: the `executed` event delivers `data.output` for each node as it finishes (see [Monitor Jobs](/developers/cloud/monitor-jobs)).
+- **Via the history endpoint**: after polling to `completed`, call `GET /api/history/{prompt_id}` to retrieve the full job record including all outputs.
+
+## Downloading outputs
+
+<CodeGroup>
+
+```python Python
+import os
+import requests
+
+BASE_URL = "https://cloud.comfy.org"
+API_KEY = os.environ["COMFY_CLOUD_API_KEY"]
+
+
+def download_output(
+    filename: str,
+    subfolder: str = "",
+    output_type: str = "output",
+) -> bytes:
+    """Download a single output file and return its bytes.
+
+    The /api/view endpoint returns a 302 redirect to a signed URL.
+    The requests library follows redirects automatically by default.
+    """
+    response = requests.get(
+        f"{BASE_URL}/api/view",
+        headers={"X-API-Key": API_KEY},
+        params={
+            "filename": filename,
+            "subfolder": subfolder,
+            "type": output_type,
+        },
+    )
+    response.raise_for_status()
+    return response.content
+
+
+def save_outputs(outputs: dict, output_dir: str = "./outputs") -> None:
+    """Iterate over all node outputs and save every file to disk.
+
+    Args:
+        outputs: Dict mapping node IDs to output data, e.g.:
+                 {"9": {"images": [{"filename": "...", "subfolder": "", "type": "output"}]}}
+        output_dir: Local directory to write downloaded files into.
+    """
+    os.makedirs(output_dir, exist_ok=True)
+
+    for node_id, node_outputs in outputs.items():
+        # Handle images, video, and audio output types
+        for media_key in ("images", "video", "audio"):
+            for file_info in node_outputs.get(media_key, []):
+                filename = file_info["filename"]
+                subfolder = file_info.get("subfolder", "")
+                file_type = file_info.get("type", "output")
+
+                print(f"Downloading {filename} (node {node_id})...")
+                data = download_output(filename, subfolder, file_type)
+
+                output_path = os.path.join(output_dir, filename)
+                with open(output_path, "wb") as f:
+                    f.write(data)
+                print(f"  Saved to {output_path}")
+
+
+# Example: outputs dict collected from WebSocket or history endpoint
+save_outputs(outputs, "./my_outputs")
+```
+
+```typescript TypeScript
+import { writeFile } from "fs/promises";
+
+const BASE_URL = "https://cloud.comfy.org";
+const API_KEY = process.env.COMFY_CLOUD_API_KEY!;
+
+async function downloadOutput(
+  filename: string,
+  subfolder: string = "",
+  outputType: string = "output",
+): Promise<ArrayBuffer> {
+  const params = new URLSearchParams({ filename, subfolder, type: outputType });
+
+  // Fetch the redirect manually so we don't send auth headers to the storage provider
+  const redirectRes = await fetch(`${BASE_URL}/api/view?${params}`, {
+    headers: { "X-API-Key": API_KEY },
+    redirect: "manual",
+  });
+
+  if (redirectRes.status !== 302) {
+    throw new Error(`Expected 302 redirect, got HTTP ${redirectRes.status}`);
+  }
+
+  const signedUrl = redirectRes.headers.get("location")!;
+
+  // Fetch the file from the signed URL — no auth headers needed here
+  const fileRes = await fetch(signedUrl);
+  if (!fileRes.ok) throw new Error(`HTTP ${fileRes.status} from storage`);
+  return fileRes.arrayBuffer();
+}
+
+async function saveOutputs(
+  outputs: Record<string, Record<string, unknown[]>>,
+  outputDir: string = "./outputs",
+): Promise<void> {
+  for (const [nodeId, nodeOutputs] of Object.entries(outputs)) {
+    for (const mediaKey of ["images", "video", "audio"]) {
+      for (const fileInfo of (nodeOutputs[mediaKey] ?? []) as Record<string, string>[]) {
+        const { filename, subfolder = "", type = "output" } = fileInfo;
+        console.log(`Downloading ${filename} (node ${nodeId})...`);
+
+        const data = await downloadOutput(filename, subfolder, type);
+        const path = `${outputDir}/${filename}`;
+        await writeFile(path, Buffer.from(data));
+        console.log(`  Saved to ${path}`);
+      }
+    }
+  }
+}
+
+// Example: outputs dict collected from WebSocket or history endpoint
+await saveOutputs(outputs, "./my_outputs");
+```
+
+```bash curl
+# Download a single file — -L follows the 302 redirect automatically
+curl -L "https://cloud.comfy.org/api/view?filename=ComfyUI_00001_.png&subfolder=&type=output" \
+  -H "X-API-Key: $COMFY_CLOUD_API_KEY" \
+  -o ComfyUI_00001_.png
+```
+
+</CodeGroup>
+
+## Retrieving outputs after polling to completion
+
+If you monitored your job by polling rather than WebSocket, you need to fetch the output file references from the job history endpoint before downloading.
+
+```python
+import os, requests, json, time
+
+BASE_URL = "https://cloud.comfy.org"
+API_KEY = os.environ["COMFY_CLOUD_API_KEY"]
+headers = {"X-API-Key": API_KEY}
+
+# 1. Poll until complete
+while True:
+    status = requests.get(f"{BASE_URL}/api/job/{prompt_id}/status", headers=headers).json()["status"]
+    if status == "completed":
+        break
+    if status in ("failed", "cancelled"):
+        raise RuntimeError(f"Job ended: {status}")
+    time.sleep(2)
+
+# 2. Retrieve the full job record to get output file references
+history = requests.get(f"{BASE_URL}/api/history/{prompt_id}", headers=headers).json()
+outputs = history[prompt_id]["outputs"]
+
+# 3. Download all files
+save_outputs(outputs, "./my_outputs")
+```
+
+## Complete end-to-end example
+
+The snippet below combines submission, polling, and downloading into a single runnable script.
+
+```python
+import os, json, time, requests
+
+BASE_URL = "https://cloud.comfy.org"
+API_KEY = os.environ["COMFY_CLOUD_API_KEY"]
+HEADERS = {"X-API-Key": API_KEY, "Content-Type": "application/json"}
+
+
+def submit(workflow: dict) -> str:
+    r = requests.post(f"{BASE_URL}/api/prompt", headers=HEADERS, json={"prompt": workflow})
+    r.raise_for_status()
+    return r.json()["prompt_id"]
+
+
+def wait(prompt_id: str, timeout: int = 300) -> None:
+    start = time.time()
+    while time.time() - start < timeout:
+        status = requests.get(f"{BASE_URL}/api/job/{prompt_id}/status", headers=HEADERS).json()["status"]
+        if status == "completed":
+            return
+        if status in ("failed", "cancelled"):
+            raise RuntimeError(f"Job ended: {status}")
+        time.sleep(2)
+    raise TimeoutError("Timed out")
+
+
+def get_outputs(prompt_id: str) -> dict:
+    r = requests.get(f"{BASE_URL}/api/history/{prompt_id}", headers=HEADERS)
+    r.raise_for_status()
+    return r.json()[prompt_id]["outputs"]
+
+
+def download(filename: str, subfolder: str = "", file_type: str = "output") -> bytes:
+    r = requests.get(f"{BASE_URL}/api/view", headers=HEADERS,
+                     params={"filename": filename, "subfolder": subfolder, "type": file_type})
+    r.raise_for_status()
+    return r.content
+
+
+# --- Run the pipeline ---
+with open("workflow_api.json") as f:
+    wf = json.load(f)
+
+wf["3"]["inputs"]["seed"] = 99
+wf["6"]["inputs"]["text"] = "a serene Japanese garden in autumn"
+
+pid = submit(wf)
+print(f"Submitted: {pid}")
+
+wait(pid)
+print("Completed!")
+
+for node_outputs in get_outputs(pid).values():
+    for img in node_outputs.get("images", []):
+        data = download(img["filename"], img.get("subfolder", ""))
+        with open(img["filename"], "wb") as f:
+            f.write(data)
+        print(f"Saved: {img['filename']}")
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Monitor Jobs" icon="chart-line" href="/developers/cloud/monitor-jobs">
+    Learn how to poll or use WebSocket to detect when a job is ready for download.
+  </Card>
+  <Card title="Cloud API Overview" icon="cloud" href="/developers/cloud/overview">
+    Review subscription requirements, credit usage, and all available endpoint categories.
+  </Card>
+</CardGroup>

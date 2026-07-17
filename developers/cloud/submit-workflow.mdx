@@ -1,0 +1,236 @@
+---
+title: "Submit a Workflow to Comfy Cloud API"
+sidebarTitle: "Submit Workflow"
+description: "POST your ComfyUI workflow JSON to the Cloud API, receive a prompt_id, and optionally submit multiple workflows concurrently using Python asyncio."
+---
+
+Submitting a workflow to the Cloud API is a single HTTP POST request. You send your workflow in API format as the `prompt` field in the request body, and the API immediately returns a `prompt_id` — a UUID that uniquely identifies your job. You use that ID to monitor execution status and retrieve outputs when the job completes.
+
+## Endpoint
+
+```
+POST https://cloud.comfy.org/api/prompt
+```
+
+### Request body
+
+<ParamField body="prompt" type="object" required>
+  The ComfyUI workflow graph in API format. Each key is a node ID (string), and each value is a node object containing `class_type` and `inputs`. See [Workflow API Format](/developers/workflow-api-format) for the full structure.
+</ParamField>
+
+<ParamField body="extra_data" type="object">
+  Additional data associated with the prompt. Use `extra_data.api_key_comfy_org` when your workflow contains Partner Nodes that call external AI services (Flux Pro, Ideogram, etc.).
+</ParamField>
+
+<ParamField body="number" type="number">
+  Priority hint for the queue. Accepted for ComfyUI API compatibility but ignored in cloud — Comfy manages queue ordering internally.
+</ParamField>
+
+<ParamField body="front" type="boolean">
+  If `true`, requests placement at the front of the queue. Accepted for compatibility but ignored in cloud.
+</ParamField>
+
+### Response (200 OK)
+
+<ResponseField name="prompt_id" type="string (UUID)">
+  The unique identifier for this job. Store this value — you need it to poll for status and download outputs.
+</ResponseField>
+
+<ResponseField name="number" type="number">
+  The position number assigned in the queue.
+</ResponseField>
+
+<ResponseField name="node_errors" type="object">
+  Any validation errors detected in the submitted workflow nodes. An empty object `{}` means the workflow was accepted without errors.
+</ResponseField>
+
+## Basic submission
+
+<CodeGroup>
+
+```python Python
+import json
+import os
+import requests
+
+BASE_URL = "https://cloud.comfy.org"
+API_KEY = os.environ["COMFY_CLOUD_API_KEY"]
+
+# Step 1: Load your workflow exported in API format
+with open("workflow_api.json") as f:
+    workflow = json.load(f)
+
+# Step 2: Optionally modify parameters before submission
+workflow["3"]["inputs"]["seed"] = 42
+workflow["6"]["inputs"]["text"] = "a majestic eagle soaring over alpine peaks"
+
+# Step 3: Submit the workflow
+response = requests.post(
+    f"{BASE_URL}/api/prompt",
+    headers={"X-API-Key": API_KEY, "Content-Type": "application/json"},
+    json={"prompt": workflow},
+)
+response.raise_for_status()
+result = response.json()
+
+if "error" in result:
+    raise ValueError(f"Workflow error: {result['error']}")
+
+# Step 4: Store the prompt_id for monitoring and output retrieval
+prompt_id = result["prompt_id"]
+print(f"Job submitted: {prompt_id}")
+```
+
+```typescript TypeScript
+import { readFile } from "fs/promises";
+
+const BASE_URL = "https://cloud.comfy.org";
+const API_KEY = process.env.COMFY_CLOUD_API_KEY!;
+
+// Step 1: Load your workflow exported in API format
+const workflow = JSON.parse(await readFile("workflow_api.json", "utf-8"));
+
+// Step 2: Optionally modify parameters before submission
+workflow["3"].inputs.seed = 42;
+workflow["6"].inputs.text = "a majestic eagle soaring over alpine peaks";
+
+// Step 3: Submit the workflow
+const response = await fetch(`${BASE_URL}/api/prompt`, {
+  method: "POST",
+  headers: { "X-API-Key": API_KEY, "Content-Type": "application/json" },
+  body: JSON.stringify({ prompt: workflow }),
+});
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const result = await response.json();
+
+if (result.error) throw new Error(`Workflow error: ${result.error}`);
+
+// Step 4: Store the prompt_id for monitoring and output retrieval
+const promptId = result.prompt_id;
+console.log(`Job submitted: ${promptId}`);
+```
+
+```bash curl
+curl -X POST "https://cloud.comfy.org/api/prompt" \
+  -H "X-API-Key: $COMFY_CLOUD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"prompt\": $(cat workflow_api.json)}"
+```
+
+</CodeGroup>
+
+## Submitting multiple workflows concurrently
+
+You can submit several workflows without waiting for previous ones to finish. The scheduler starts executing them in parallel up to your plan's concurrency limit; any excess jobs queue automatically.
+
+<Note>
+  **Concurrent job limits by plan:** Standard = 1, Creator = 3, Pro = 5. Jobs beyond your limit are queued and start automatically when a slot opens.
+</Note>
+
+<CodeGroup>
+
+```python Python (asyncio)
+import asyncio
+import aiohttp
+import json
+import os
+
+BASE_URL = "https://cloud.comfy.org"
+API_KEY = os.environ["COMFY_CLOUD_API_KEY"]
+
+async def submit_workflow(session: aiohttp.ClientSession, workflow: dict) -> str:
+    """Submit a single workflow and return its prompt_id."""
+    async with session.post(
+        f"{BASE_URL}/api/prompt",
+        headers={"X-API-Key": API_KEY, "Content-Type": "application/json"},
+        json={"prompt": workflow},
+    ) as response:
+        response.raise_for_status()
+        result = await response.json()
+        return result["prompt_id"]
+
+async def main():
+    # Load a base workflow and create variants with different seeds
+    with open("workflow_api.json") as f:
+        base_workflow = json.load(f)
+
+    seeds = [42, 123, 456, 789, 1024]
+    workflows = []
+    for seed in seeds:
+        wf = json.loads(json.dumps(base_workflow))  # deep copy
+        wf["3"]["inputs"]["seed"] = seed
+        workflows.append(wf)
+
+    # Submit all workflows concurrently
+    async with aiohttp.ClientSession() as session:
+        prompt_ids = await asyncio.gather(
+            *[submit_workflow(session, wf) for wf in workflows]
+        )
+
+    for seed, pid in zip(seeds, prompt_ids):
+        print(f"seed={seed}  job={pid}")
+
+    # Now monitor each job independently using prompt_ids...
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { readFile } from "fs/promises";
+
+const BASE_URL = "https://cloud.comfy.org";
+const API_KEY = process.env.COMFY_CLOUD_API_KEY!;
+
+async function submitWorkflow(workflow: Record<string, unknown>): Promise<string> {
+  const response = await fetch(`${BASE_URL}/api/prompt`, {
+    method: "POST",
+    headers: { "X-API-Key": API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt: workflow }),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()).prompt_id;
+}
+
+// Load a base workflow and create variants with different seeds
+const base = JSON.parse(await readFile("workflow_api.json", "utf-8"));
+const seeds = [42, 123, 456, 789, 1024];
+
+const workflows = seeds.map((seed) => {
+  const wf = structuredClone(base);
+  wf["3"].inputs.seed = seed;
+  return wf;
+});
+
+// Submit all workflows concurrently
+const promptIds = await Promise.all(workflows.map(submitWorkflow));
+
+seeds.forEach((seed, i) => {
+  console.log(`seed=${seed}  job=${promptIds[i]}`);
+});
+
+// Now monitor each job independently using promptIds...
+```
+
+</CodeGroup>
+
+## Error responses
+
+| Status | Meaning |
+|---|---|
+| `400` | Invalid workflow — check `node_errors` in the response body for details |
+| `401` | Missing or invalid `X-API-Key` header |
+| `402` | Insufficient credits — top up from the account dashboard |
+| `429` | Subscription not active |
+| `500` | Internal server error |
+| `503` | Service temporarily unavailable |
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Monitor Jobs" icon="chart-line" href="/developers/cloud/monitor-jobs">
+    Poll the status endpoint or use WebSocket for real-time execution progress.
+  </Card>
+  <Card title="Download Outputs" icon="download" href="/developers/cloud/download-outputs">
+    Retrieve generated images, video, and audio after a job completes.
+  </Card>
+</CardGroup>

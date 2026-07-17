@@ -1,0 +1,169 @@
+---
+title: "How to Update ComfyUI — Desktop, Portable, and Manual"
+sidebarTitle: "Updating"
+description: "Keep ComfyUI up to date on Desktop, Windows Portable, and manual installs. Learn how to update code and dependencies, and when to choose nightly vs stable."
+---
+
+Updating ComfyUI involves two parts: the **core code** (new nodes, model support, features) and the **core dependencies** (frontend UI, workflow templates, node documentation). Skipping the dependency update is the most common cause of missing features after an update.
+
+<Tabs>
+  <Tab title="Windows Portable">
+    The Portable bundle ships update scripts in the `update/` subfolder:
+
+    ```
+    ComfyUI_windows_portable/
+    └── update/
+        ├── update_comfyui.bat                         # Update to latest nightly ✅ recommended
+        ├── update_comfyui_stable.bat                  # Update to latest stable release
+        └── update_comfyui_and_python_dependencies.bat # ⚠ Full dependency reinstall
+    ```
+
+    **For routine updates**, double-click **`update_comfyui.bat`**. It pulls the latest code and updates all Python dependencies in one step.
+
+    To switch to the stable release instead, use `update_comfyui_stable.bat`.
+
+    <Warning>
+      Only use `update_comfyui_and_python_dependencies.bat` when you need to repair a broken environment or do a major version upgrade. It reinstalls PyTorch and all packages — this can break custom nodes that depend on specific versions. Back up your install folder first.
+    </Warning>
+
+    **Manual dependency update** (if scripts are unavailable):
+
+    ```bat
+    .\python_embeded\python.exe -m pip install -r ComfyUI\requirements.txt
+    ```
+  </Tab>
+
+  <Tab title="Desktop App">
+    Comfy Desktop updates itself automatically. When a new version is ready, a **Desktop Update Ready** banner appears at the top of the window. Click it to restart and apply the update immediately.
+
+    **To check for updates manually:**
+
+    1. Click the hamburger menu **≡** in the top-left corner.
+    2. Select **Desktop Settings**.
+    3. Open the **Updates** tab.
+    4. Click **Check for updates**.
+    5. If an update is available, click **Restart & Update**.
+
+    You can also enable or disable **Automatically install Desktop updates** in that same panel.
+
+    <Note>
+      Comfy Desktop builds on the **stable release** of ComfyUI. New features that land in the nightly build may not appear in Desktop for several weeks. For the latest nightly features, use the Portable or manual install.
+    </Note>
+  </Tab>
+
+  <Tab title="Manual Install">
+    <Steps>
+      <Step title="Activate your virtual environment">
+        Make sure you're in the correct Python environment before running any commands:
+
+        ```bash
+        # Conda
+        conda activate comfyenv
+
+        # venv on macOS / Linux
+        source venv/bin/activate
+
+        # venv on Windows
+        venv\Scripts\activate
+        ```
+      </Step>
+
+      <Step title="Pull the latest code">
+        ```bash
+        cd /path/to/ComfyUI
+        git pull
+        ```
+
+        To switch to the latest stable tag instead of nightly:
+
+        ```bash
+        git fetch --tags
+        git checkout $(git describe --tags `git rev-list --tags --max-count=1`)
+        ```
+      </Step>
+
+      <Step title="Update dependencies">
+        ```bash
+        pip install -r requirements.txt
+        ```
+
+        This step is critical — it updates the frontend package, workflow templates, and other core libraries that ship separately from the main repository.
+      </Step>
+
+      <Step title="Restart ComfyUI">
+        ```bash
+        python main.py
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Nightly vs stable
+
+| | Nightly | Stable |
+|---|---|---|
+| **Content** | Latest commit on `master` | Tested, versioned release |
+| **Features** | First access to new capabilities | Feature updates arrive with a delay |
+| **Stability** | May contain undiscovered bugs | Higher stability, suitable for production |
+| **Best for** | Developers, testers, early adopters | Users who need reliability |
+
+- **Portable** defaults to nightly via `update_comfyui.bat`; use `update_comfyui_stable.bat` for stable.
+- **Desktop** always tracks the stable release.
+- **Manual** defaults to the `master` branch (nightly); check out a release tag for stable.
+
+## Common update issues
+
+### Frontend, templates, or node docs are missing after update
+
+This almost always means the dependency update was skipped or failed. Symptoms include:
+
+- The interface looks outdated or broken.
+- Workflow templates are missing from the sidebar.
+- Node help documentation is absent.
+- New features mentioned in the changelog don't appear.
+
+You may also see this in the startup log:
+
+```
+Falling back to the default frontend.
+ComfyUI frontend version: x.x.x
+```
+
+**Fix:** Run the dependency update for your install type:
+
+<Tabs>
+  <Tab title="Portable">
+    ```bat
+    .\python_embeded\python.exe -m pip install -r ComfyUI\requirements.txt
+    ```
+  </Tab>
+  <Tab title="Manual">
+    ```bash
+    pip install -r requirements.txt
+    ```
+  </Tab>
+  <Tab title="Desktop">
+    Go to **≡ → Desktop Settings → Updates → Check for updates**, or reinstall the Desktop app.
+  </Tab>
+</Tabs>
+
+### A feature I saw announced isn't available
+
+Check whether you are on the nightly build. If you're using the Desktop app or the `update_comfyui_stable.bat` script, you are on the stable release and the feature may not have landed there yet. To verify, compare your local `ComfyUI/requirements.txt` with the [nightly requirements.txt on GitHub](https://github.com/Comfy-Org/ComfyUI/blob/master/requirements.txt).
+
+### Update failed due to network errors
+
+If you're in a region with limited access to GitHub or PyPI, use a mirror:
+
+```bash
+pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+### After updating, custom nodes are broken
+
+Some custom nodes depend on specific package versions. If a package was upgraded during the update, the custom node may fail. Try:
+
+1. Checking the custom node's GitHub repository for compatibility notes.
+2. Rolling back ComfyUI to the previous commit: `git checkout <previous-commit-hash>`.
+3. Reinstalling the custom node.

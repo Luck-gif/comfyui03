@@ -1,0 +1,138 @@
+---
+title: "Comfy Account: Create, Log In, and Manage Your Account"
+sidebarTitle: "Account"
+description: "Create a Comfy account, log in from ComfyUI or the web, generate an API key for remote access, and manage your account settings."
+---
+
+A Comfy account connects your local ComfyUI installation to Comfy Cloud services and Partner Nodes (API-powered nodes from third-party providers). You need an account to run workflows on [Comfy Cloud](https://www.comfy.org/cloud), use paid API nodes, and access credits.
+
+## Creating an account
+
+You can create a Comfy account either on the web or directly inside ComfyUI.
+
+<Tabs>
+  <Tab title="On the web">
+    <Steps>
+      <Step title="Go to comfy.org">
+        Visit [comfy.org](https://www.comfy.org) in your browser.
+      </Step>
+      <Step title="Click Sign Up">
+        Click **Sign Up** or **Create Account**.
+      </Step>
+      <Step title="Choose a sign-up method">
+        - **Email** — enter your email address and choose a password.
+        - **Google** — sign in with your Google account.
+        - **GitHub** — sign in with your GitHub account.
+      </Step>
+      <Step title="Verify your email">
+        If you signed up with email, check your inbox and click the verification link before logging in.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Inside ComfyUI">
+    <Steps>
+      <Step title="Open Settings">
+        Click the gear icon or navigate to **Settings** in the ComfyUI interface.
+      </Step>
+      <Step title="Go to User settings">
+        Select the **User** section from the settings panel.
+      </Step>
+      <Step title="Click Create Account">
+        Click **Create Account** or **Sign Up** and follow the same steps as the web flow.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Logging in
+
+<Tabs>
+  <Tab title="Inside ComfyUI (localhost)">
+    <Steps>
+      <Step title="Open Settings → User">
+        Go to **Settings → User** in the ComfyUI interface.
+      </Step>
+      <Step title="Choose your login method">
+        Select **Email**, **Google**, or **GitHub** and complete authentication.
+      </Step>
+    </Steps>
+
+    <Note>
+      Standard login (email, Google, GitHub) only works when you access ComfyUI from `localhost`. If you access ComfyUI over a local network or remotely, use an API key instead.
+    </Note>
+  </Tab>
+  <Tab title="API key (remote / LAN access)">
+    If ComfyUI is running on a different machine or you're accessing it over a local network, standard OAuth login won't work. Generate an API key to authenticate instead.
+
+    <Steps>
+      <Step title="Generate an API key">
+        Visit [platform.comfy.org/login](https://platform.comfy.org/login) and log in with your Comfy account.
+      </Step>
+      <Step title="Create a new key">
+        In the **API Keys** section, click **+ New**, enter a name for the key, and click **Generate**.
+      </Step>
+      <Step title="Copy and save the key">
+        Copy the key immediately — it is only shown once. Store it somewhere safe and never share it publicly.
+      </Step>
+      <Step title="Enter the key in ComfyUI">
+        In **Settings → User**, select **Comfy API Key** as the login method, paste your key, and save.
+      </Step>
+    </Steps>
+
+    <Warning>
+      If your API key is ever exposed or compromised, go to [platform.comfy.org/login](https://platform.comfy.org/login), delete the key, and generate a new one immediately.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Forgot your password
+
+If you signed up with email and need to reset your password:
+
+<Steps>
+  <Step title="Click Forgot password?">
+    On the login screen, click the **Forgot password?** link.
+  </Step>
+  <Step title="Enter your email">
+    Type the email address associated with your account.
+  </Step>
+  <Step title="Check your inbox">
+    Open the password reset email and click the reset link.
+  </Step>
+  <Step title="Set a new password">
+    Enter and confirm your new password, then log in.
+  </Step>
+</Steps>
+
+## Why create an account?
+
+| Feature | Requires account |
+|---|---|
+| Running workflows locally | No |
+| Comfy Cloud (cloud generation) | Yes |
+| Partner Nodes (paid API nodes) | Yes |
+| API credits and credit top-ups | Yes |
+| Accessing billing and invoices | Yes |
+
+## Account security tips
+
+- Use a strong, unique password.
+- Never share your login credentials or API keys.
+- Log out of shared or public devices after use.
+- Revoke API keys you no longer need at [platform.comfy.org/login](https://platform.comfy.org/login).
+
+## Deleting your account
+
+To request account deletion, email [support@comfy.org](mailto:support@comfy.org) from the address associated with your account. Include your username or account email in the message.
+
+<Warning>
+  Account deletion is permanent and removes your cloud workflows, credits, and subscription. Make sure to cancel any active subscription before requesting deletion.
+</Warning>
+
+## Troubleshooting login issues
+
+- **Email not recognized**: confirm you registered with that exact email address.
+- **Password not working**: check Caps Lock, then use the **Forgot password?** flow to reset.
+- **Verification email not received**: check your spam folder, or try signing in with Google/GitHub if you registered with that provider.
+- **Can't log in from a remote host**: use an API key (see the API key tab above).
+- **Still stuck?** Contact [support.comfy.org](https://support.comfy.org).

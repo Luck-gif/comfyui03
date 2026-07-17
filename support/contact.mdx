@@ -1,0 +1,114 @@
+---
+title: "Contact ComfyUI Support and Community Channels"
+sidebarTitle: "Contact"
+description: "Find the right support channel for your ComfyUI issue: help portal, GitHub bug reports for core/frontend/desktop, Discord, forum, and Reddit community."
+---
+
+Whether you've hit a bug, have a billing question, or just want to connect with other ComfyUI users, there's a channel for you. Use the help portal for account and subscription issues, GitHub for reproducible bugs, and the community spaces for workflow help and general discussion.
+
+## Support portal
+
+For account, billing, and subscription issues, or if you need help from the Comfy team directly, open a ticket through the support portal:
+
+<CardGroup cols={2}>
+  <Card
+    title="Support Portal"
+    icon="headset"
+    href="https://support.comfy.org"
+  >
+    Get help from the Comfy support team. Best for account, billing, and subscription questions.
+  </Card>
+  <Card
+    title="Billing & Account Docs"
+    icon="credit-card"
+    href="/support/billing"
+  >
+    Answers to common billing, subscription, and credit questions.
+  </Card>
+</CardGroup>
+
+## Report a bug
+
+File bugs in the GitHub repository that matches the area you're reporting. This helps the right team see and prioritize your issue.
+
+<CardGroup cols={2}>
+  <Card
+    title="UI & Frontend Issues"
+    icon="browser"
+    href="https://github.com/Comfy-Org/ComfyUI_frontend/issues"
+  >
+    Broken layout, canvas problems, missing UI elements, JavaScript errors, or anything you see in the browser.
+  </Card>
+  <Card
+    title="Core / Backend Issues"
+    icon="server"
+    href="https://github.com/Comfy-Org/ComfyUI/issues"
+  >
+    Node execution errors, model loading failures, API behavior, or Python-level bugs.
+  </Card>
+  <Card
+    title="Desktop App Issues"
+    icon="desktop"
+    href="https://github.com/Comfy-Org/desktop/issues"
+  >
+    Installer problems, crashes, or behavior specific to the ComfyUI Desktop application on Windows or macOS.
+  </Card>
+  <Card
+    title="Custom Node Issues"
+    icon="puzzle-piece"
+    href="/custom-nodes/troubleshooting"
+  >
+    Custom node bugs should be reported to the node author's own GitHub repository, not the core repos. See our troubleshooting guide to identify which node is the cause.
+  </Card>
+</CardGroup>
+
+<Tip>
+  Before filing a bug, disable all custom nodes (`--disable-all-custom-nodes`) and confirm the issue still occurs. This saves everyone time and ensures your report goes to the right place. Include your ComfyUI version, OS, GPU, Python version, and the full error text.
+</Tip>
+
+## Community
+
+The ComfyUI community is large, active, and very knowledgeable. For workflow help, model recommendations, and general discussion, these are the best places to ask:
+
+<CardGroup cols={2}>
+  <Card
+    title="Discord"
+    icon="discord"
+    href="https://discord.com/invite/comfyorg"
+  >
+    Real-time chat with other ComfyUI users and contributors. Great for quick questions and sharing workflows.
+  </Card>
+  <Card
+    title="Official Forum"
+    icon="comments"
+    href="https://forum.comfy.org"
+  >
+    Longer-form discussion, workflow sharing, and feature requests. Searchable archive of solved problems.
+  </Card>
+  <Card
+    title="Reddit — r/comfyui"
+    icon="reddit"
+    href="https://reddit.com/r/comfyui"
+  >
+    Community-run subreddit for showcasing work, asking questions, and following ComfyUI news.
+  </Card>
+  <Card
+    title="YouTube"
+    icon="youtube"
+    href="https://www.youtube.com/@comfyorg"
+  >
+    Official tutorials, feature walkthroughs, and workflow guides from the Comfy team.
+  </Card>
+</CardGroup>
+
+## What to include in a bug report
+
+A good bug report gets resolved faster. Include:
+
+1. **ComfyUI version** — found in **Settings → About**.
+2. **System info** — OS, GPU model, driver version, Python version, PyTorch version.
+3. **Installation method** — Desktop, portable, manual, comfy-cli.
+4. **Full error text** — copy the complete traceback from the terminal or browser console (F12 → Console).
+5. **Reproduction steps** — the exact workflow JSON and steps to trigger the issue.
+6. **What you expected vs. what happened.**
+7. **Installed custom nodes** — list them, or test with all nodes disabled and note the result.

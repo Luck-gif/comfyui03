@@ -1,0 +1,199 @@
+---
+title: "Manual ComfyUI Installation — All Platforms and GPUs"
+sidebarTitle: "Manual Install"
+description: "Install ComfyUI manually on Windows, macOS, or Linux with NVIDIA, AMD, Apple Silicon, Intel Arc, or CPU. Full control via Git clone and pip."
+---
+
+Manual installation gives you the most flexibility: you can run ComfyUI on any supported platform, use any GPU type, and track either the nightly or stable branch. It requires a terminal and basic familiarity with command-line tools.
+
+If you'd prefer a guided GUI installer, use [Comfy Desktop](/installation/desktop) instead. You can also install and manage ComfyUI via the [Comfy CLI](https://docs.comfy.org/comfy-cli/getting-started) command-line tool.
+
+## Prerequisites
+
+- [Git](https://git-scm.com/downloads) installed on your system
+- Python 3.12 or 3.13 (see [System Requirements](/installation/system-requirements))
+- **Windows only:** [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170) installed
+
+## Step 1 — (Optional) Create a virtual environment
+
+Using a virtual environment prevents ComfyUI's dependencies from conflicting with other Python projects on your machine.
+
+```bash
+# Install Miniconda first: https://docs.anaconda.com/free/miniconda/
+conda create -n comfyenv python=3.13
+conda activate comfyenv
+```
+
+<Tip>
+  If you skip this step, ComfyUI's packages will be installed into your system Python. Using a virtual environment is strongly recommended.
+</Tip>
+
+## Step 2 — Clone the repository
+
+```bash
+git clone https://github.com/Comfy-Org/ComfyUI.git
+cd ComfyUI
+```
+
+## Step 3 — Install GPU dependencies
+
+Install PyTorch for your GPU type before installing ComfyUI's other requirements.
+
+<Tabs>
+  <Tab title="NVIDIA (CUDA)">
+    **Stable (recommended):**
+
+    ```bash
+    pip install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu130
+    ```
+
+    **Nightly (latest features, higher risk):**
+
+    ```bash
+    pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu132
+    ```
+
+    If ComfyUI fails to start after install, update your NVIDIA drivers.
+  </Tab>
+  <Tab title="AMD (ROCm — Linux)">
+    **Stable:**
+
+    ```bash
+    pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/rocm7.2
+    ```
+
+    **Nightly:**
+
+    ```bash
+    pip3 install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/rocm7.2
+    ```
+
+    <Note>
+      ROCm support on Windows is experimental and limited to RDNA 3, RDNA 3.5, and RDNA 4 (RX 7000 / RX 9000 / Strix Halo). Linux is the recommended platform for AMD GPUs.
+    </Note>
+  </Tab>
+  <Tab title="Apple Silicon (Metal)">
+    ```bash
+    conda install pytorch-nightly::pytorch torchvision torchaudio -c pytorch-nightly
+    ```
+
+    Metal acceleration works on M1, M2, M3, and M4 series chips.
+  </Tab>
+  <Tab title="Intel Arc (XPU)">
+    Install the Intel Extension for PyTorch following the [official Intel guide](https://intel.github.io/intel-extension-for-pytorch/). Intel Arc GPUs use the `torch.xpu` backend.
+  </Tab>
+  <Tab title="CPU only">
+    No additional GPU packages are needed. Start ComfyUI with the `--cpu` flag (see Step 5). CPU inference is significantly slower than GPU.
+  </Tab>
+</Tabs>
+
+## Step 4 — Install ComfyUI requirements
+
+```bash
+# Make sure you are inside the ComfyUI directory
+pip install -r requirements.txt
+```
+
+## Step 5 — Launch ComfyUI
+
+```bash
+python main.py
+```
+
+ComfyUI starts and prints the address to open in your browser (default: `http://127.0.0.1:8188`).
+
+**Common launch flags:**
+
+```bash
+python main.py --cpu           # Force CPU inference
+python main.py --listen        # Accept connections from your local network
+python main.py --port 8080     # Use a custom port
+python main.py --help          # Show all available flags
+```
+
+See the [Startup Flags reference](/developers/server/startup-flags) for the full list of options.
+
+## Adding external model paths
+
+By default, ComfyUI looks for models in `ComfyUI/models/`. If you want to point ComfyUI at models stored elsewhere — for example to share a model library with another UI — use `extra_model_paths.yaml`.
+
+### Locate or create the config file
+
+Copy the example file that ships with ComfyUI and rename it:
+
+```bash
+cp extra_model_paths.yaml.example extra_model_paths.yaml
+```
+
+The file must live in the ComfyUI root directory: `ComfyUI/extra_model_paths.yaml`.
+
+### Configuration example
+
+Suppose your models are stored at `/home/user/ai-models/` with this layout:
+
+```
+/home/user/ai-models/
+├── checkpoints/
+├── loras/
+├── vae/
+└── controlnet/
+```
+
+Add a block like this to `extra_model_paths.yaml`:
+
+```yaml
+my_models:
+    base_path: /home/user/ai-models/
+    checkpoints: checkpoints
+    loras: loras
+    vae: vae
+    controlnet: controlnet
+```
+
+Restart ComfyUI after saving the file for changes to take effect.
+
+### Full example file (with Stable Diffusion WebUI paths)
+
+```yaml
+#Rename this to extra_model_paths.yaml and ComfyUI will load it
+
+# Config for a1111 / Stable Diffusion WebUI
+# Change base_path to your WebUI install location
+a111:
+    base_path: path/to/stable-diffusion-webui/
+
+    checkpoints: models/Stable-diffusion
+    configs: models/Stable-diffusion
+    vae: models/VAE
+    loras: |
+         models/Lora
+         models/LyCORIS
+    upscale_models: |
+                  models/ESRGAN
+                  models/RealESRGAN
+                  models/SwinIR
+    embeddings: embeddings
+    hypernetworks: models/hypernetworks
+    controlnet: models/ControlNet
+
+# Config for ComfyUI
+# Uncomment and set base_path to share models from another ComfyUI install
+#comfyui:
+#     base_path: path/to/comfyui/
+#     checkpoints: models/checkpoints/
+#     clip: models/clip/
+#     clip_vision: models/clip_vision/
+#     configs: models/configs/
+#     controlnet: models/controlnet/
+#     diffusion_models: |
+#                  models/diffusion_models
+#                  models/unet
+#     embeddings: models/embeddings/
+#     loras: models/loras/
+#     upscale_models: models/upscale_models/
+#     vae: models/vae/
+```
+
+<Note>
+  ComfyUI does not provide an official Docker image. Community-maintained images exist on Docker Hub, but they are not supported by the ComfyUI team. Use them at your own discretion.
+</Note>

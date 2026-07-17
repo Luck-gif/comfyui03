@@ -1,0 +1,134 @@
+---
+title: "Partner Nodes Overview — ComfyUI API Nodes"
+sidebarTitle: "Overview"
+description: "Partner Nodes let you call state-of-the-art closed-source AI APIs directly from ComfyUI workflows. Learn setup requirements, usage, and how to disable them."
+---
+
+Partner Nodes are a special category of ComfyUI nodes that call external AI APIs — OpenAI, Black Forest Labs, Google, Kling, Luma, and more — directly from within your workflow. Instead of running inference locally, they send your prompt or image to a hosted model and return the result as a standard ComfyUI image or video tensor, fully compatible with every downstream node. You can mix Partner Node outputs with local upscalers, style transfer nodes, or any other processing in your pipeline.
+
+**Partner Nodes are completely optional.** ComfyUI remains fully open-source and free for local use. Partner Nodes are a strictly opt-in feature for users who want access to external state-of-the-art models without complex API key management.
+
+## Prerequisites
+
+You need to satisfy four requirements before using any Partner Node:
+
+<Steps>
+  <Step title="Update ComfyUI to the latest version">
+    Partner Nodes are added continuously as new API partnerships launch. Always run the latest ComfyUI version (or the latest nightly build) to ensure you have the most current set of nodes.
+
+    - [Download ComfyUI Desktop](https://www.comfy.org/download)
+    - [ComfyUI update guide](/installation/update)
+
+    <Note>
+    The nightly build (latest commit) typically includes Partner Nodes sooner than the stable release build. If a node is missing, update to nightly first.
+    </Note>
+  </Step>
+
+  <Step title="Log in to your Comfy account">
+    Open **Settings → User** inside ComfyUI and log in with your Comfy account. If you do not have an account, you can create one at [comfy.org](https://www.comfy.org).
+  </Step>
+
+  <Step title="Add credits to your account">
+    Open **Settings → Credits** and purchase credits via Stripe. Partner Nodes use a prepaid credits system — you are never charged more than your balance. Credits are consumed when a node runs successfully.
+
+    See the [Pricing page](/partner-nodes/pricing) for a full table of costs per model.
+  </Step>
+
+  <Step title="Use a supported network environment">
+    Partner Node login requires a secure context. The following network situations are supported:
+
+    | Situation | Solution |
+    |---|---|
+    | Accessing ComfyUI at `http://127.0.0.1` or `http://localhost` | Works out of the box — log in normally. |
+    | Accessing ComfyUI over a LAN (e.g. `http://192.168.x.x`) | Use an **API Key** to authenticate instead of the browser login. |
+    | Accessing ComfyUI on a remote server | Use an **API Key**. See [API Key login](/support/account). |
+
+    <Warning>
+    Do not access Partner Nodes over an unencrypted connection on a network you do not control. Your authentication token could be intercepted, leading to account compromise and unauthorized credit usage.
+    </Warning>
+  </Step>
+</Steps>
+
+## Using a Partner Node in a Workflow
+
+Once you are logged in with a positive credit balance, you use Partner Nodes exactly like any other node:
+
+<Steps>
+  <Step title="Find the node">
+    Right-click the canvas and search for the node by provider name or model name (e.g. "GPT Image", "Flux Kontext", "Kling"). Partner Nodes also appear in the node panel sidebar grouped under their provider.
+  </Step>
+
+  <Step title="Connect inputs and set parameters">
+    Wire the node's inputs just as you would any other node. Most image-generation Partner Nodes accept a `prompt` text input and output a standard `IMAGE` tensor.
+  </Step>
+
+  <Step title="Run the workflow">
+    Press **Queue** (`Ctrl+Enter`). The node sends your request to the external API, waits for the response (typically 5–30 seconds depending on the model), and passes the result downstream.
+  </Step>
+</Steps>
+
+## Combining Partner Nodes with Local Processing
+
+One of the most powerful patterns in ComfyUI is mixing external API outputs with local node processing. Because Partner Node outputs are standard ComfyUI tensors, you can chain them into any local workflow:
+
+- Generate a base image with **GPT-Image-1** → feed into a local **WanImageToVideo** node for image-to-video
+- Generate at high resolution with **FLUX.1 Pro Ultra** → apply local style transfer or ControlNet refinement
+- Use a **Kling** video Partner Node → pipe frames through a local ESRGAN upscaler for 4K output
+
+## Disabling All Partner Nodes
+
+If you want to run ComfyUI in a fully offline or air-gapped mode, use the `--disable-api-nodes` startup flag. This removes all Partner Nodes from the interface and prevents the frontend from making any outbound network requests.
+
+<Tabs>
+  <Tab title="Manual Installation">
+    ```bash
+    python main.py --disable-api-nodes
+    ```
+  </Tab>
+  <Tab title="Windows Portable (.bat file)">
+    Edit your `run_nvidia_gpu.bat` (or equivalent) file:
+    ```bat
+    .\python_embeded\python.exe -s ComfyUI\main.py --listen --windows-standalone-build --disable-api-nodes
+    pause
+    ```
+  </Tab>
+</Tabs>
+
+## Frequently Asked Questions
+
+<Accordion title="Why can't I find a Partner Node in the search?">
+  The most common reason is that your ComfyUI is not on the latest version. Update to the latest nightly build — Partner Nodes are added frequently and may not be in an older stable release. After updating, refresh the ComfyUI page and search again.
+</Accordion>
+
+<Accordion title="Why can't I log in to use Partner Nodes?">
+  Login requires a secure network context. Check these conditions:
+
+  1. You must access ComfyUI at `http://127.0.0.1` or `http://localhost` for standard browser login. LAN or remote access requires API Key authentication.
+  2. Your Comfy account must exist and have a positive credit balance.
+  3. Some regions may require a proxy or VPN to reach the Comfy API service.
+
+  If login succeeds but nodes still fail, ensure your credit balance is greater than zero in **Settings → Credits**.
+</Accordion>
+
+<Accordion title="Are Partner Nodes free to use?">
+  No. Partner Nodes call third-party hosted models that charge per inference. Credits are consumed each time a Partner Node runs successfully. ComfyUI itself (and all local nodes) remains completely free and open-source.
+</Accordion>
+
+<Accordion title="Do credits expire?">
+  Yes — credit expiry depends on the credit type:
+
+  - **Monthly credits** (from a subscription plan): expire at the end of the billing cycle.
+  - **Top-up credits** (one-time purchase): expire one year after the date of purchase.
+</Accordion>
+
+<Accordion title="Can I transfer credits to another account?">
+  No. Credits are non-transferable and tied to the account that purchased them. You can, however, use the same account across an unlimited number of devices.
+</Accordion>
+
+<Accordion title="Can my balance go negative?">
+  In rare cases, yes. Because some Partner Nodes cannot report their cost before execution begins, there is a small race-condition window where a single run might consume slightly more than your remaining balance, pushing it temporarily negative. When your balance is negative, all Partner Nodes are blocked until you top up and return to a positive balance.
+</Accordion>
+
+<Accordion title="Are Partner Node inputs subject to content moderation?">
+  Yes. Your prompts and images are sent to third-party vendors who enforce their own content policies. Do not submit NSFW, illegal, or otherwise prohibited content to any Partner Node. Violations may result in account suspension.
+</Accordion>

@@ -1,0 +1,100 @@
+---
+title: "Comfy Cloud API Overview — Hosted Workflow Execution"
+sidebarTitle: "Overview"
+description: "Run ComfyUI workflows programmatically on Comfy-hosted GPUs. Learn about subscriptions, credits, concurrency limits, and available API endpoints."
+---
+
+The Comfy Cloud API gives you programmatic access to ComfyUI running on managed GPU infrastructure. You submit a workflow JSON, and Comfy handles the execution, model loading, and output storage — no hardware to provision, no drivers to install. The API is compatible with the local ComfyUI API format, so anything you build and test locally works unchanged in the cloud.
+
+<Note>
+  **Experimental API:** The Cloud API is currently in an experimental phase and may change without notice. Endpoint paths, request/response shapes, and behavior are subject to revision before a stable release is declared.
+</Note>
+
+## Base URL
+
+```
+https://cloud.comfy.org
+```
+
+All endpoints described in this section are relative to this base URL.
+
+## Subscription requirements
+
+API access is available on the **Standard**, **Creator**, and **Pro** plans. The **Free** tier does not include API access.
+
+| Plan | API Access | Concurrent Jobs |
+|---|---|---|
+| Free | ❌ No | — |
+| Standard | ✅ Yes | 1 |
+| Creator | ✅ Yes | 3 |
+| Pro | ✅ Yes | 5 |
+
+See the [pricing page](https://www.comfy.org/cloud/pricing?utm_source=docs&utm_campaign=cloud-api) for included monthly credits and additional top-up options for each plan.
+
+## Credits and usage
+
+API requests draw from the same monthly credit pool as your web interface usage — there is no separate API credit budget. The credit cost per workflow run and the maximum single-run duration are identical for API jobs and browser-based jobs. If you exhaust your monthly credits mid-cycle, you can purchase a credit top-up from the account dashboard.
+
+## Concurrent execution
+
+You can submit multiple workflows without waiting for previous jobs to finish. The scheduler runs jobs in parallel up to your plan's concurrency limit. Any jobs beyond that limit are automatically queued and start executing as slots become available.
+
+```python
+# Submit three workflows concurrently — each returns its own prompt_id immediately
+import asyncio, aiohttp, json, os
+
+async def submit(session, workflow):
+    async with session.post(
+        "https://cloud.comfy.org/api/prompt",
+        headers={"X-API-Key": os.environ["COMFY_CLOUD_API_KEY"]},
+        json={"prompt": workflow},
+    ) as r:
+        return (await r.json())["prompt_id"]
+
+async def main():
+    with open("workflow_api.json") as f:
+        base = json.load(f)
+    workflows = [json.loads(json.dumps(base)) for _ in range(3)]
+    for i, wf in enumerate(workflows):
+        wf["3"]["inputs"]["seed"] = i * 100
+    async with aiohttp.ClientSession() as session:
+        ids = await asyncio.gather(*[submit(session, wf) for wf in workflows])
+    print(ids)  # ['uuid-1', 'uuid-2', 'uuid-3']
+
+asyncio.run(main())
+```
+
+## Available endpoints
+
+| Category | Description |
+|---|---|
+| **Workflow** | Submit a workflow for execution (`POST /api/prompt`) |
+| **Jobs** | Monitor job status and manage the queue |
+| **Files** | Upload input images; download generated outputs |
+| **System** | Inspect available nodes and queue state |
+
+## Core workflow
+
+Every Cloud API integration follows the same four-step pattern:
+
+1. **Submit** — POST your workflow JSON to `/api/prompt` and receive a `prompt_id`.
+2. **Monitor** — Poll `/api/job/{prompt_id}/status` or connect via WebSocket to track progress in real time.
+3. **Retrieve** — When status reaches `completed`, read the output file references from the job history.
+4. **Download** — Fetch each file via `GET /api/view` — the endpoint redirects to a temporary signed URL.
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/developers/cloud/authentication">
+    Generate an API key and add it to every request as the `X-API-Key` header.
+  </Card>
+  <Card title="Submit a Workflow" icon="paper-plane" href="/developers/cloud/submit-workflow">
+    POST your workflow JSON and receive a job ID to track execution.
+  </Card>
+  <Card title="Monitor Jobs" icon="chart-line" href="/developers/cloud/monitor-jobs">
+    Poll for status or use WebSocket for real-time execution progress.
+  </Card>
+  <Card title="Download Outputs" icon="download" href="/developers/cloud/download-outputs">
+    Retrieve generated images, video, and audio files after a job completes.
+  </Card>
+</CardGroup>

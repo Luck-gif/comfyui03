@@ -1,0 +1,83 @@
+---
+title: "Inpainting in ComfyUI — Edit Specific Image Regions"
+sidebarTitle: "Inpainting"
+description: "Learn how to use ComfyUI's inpainting workflow to modify specific regions of an image while keeping the surrounding areas intact."
+---
+
+Inpainting lets you modify a specific region of an existing image while leaving the rest completely untouched. You paint a mask over the area you want to change, provide a text prompt describing what should appear there, and the diffusion model regenerates only that masked region — blending the result seamlessly with the surrounding pixels.
+
+## Use Cases
+
+- **Remove objects** — Erase an unwanted person, object, or background element.
+- **Fix defects** — Correct AI-generated artifacts like distorted hands, misshapen faces, or blurry patches.
+- **Replace backgrounds** — Swap out a background without affecting the foreground subject.
+- **Add new elements** — Insert objects, textures, or features that weren't in the original.
+- **Refine details** — Make targeted improvements to clothing, expressions, or lighting in a generated image you mostly like.
+
+## How Inpainting Works
+
+When you run an inpainting workflow, ComfyUI uses a **VAE Encoder (for Inpainting)** node instead of the standard VAE Encode node. This specialised encoder takes three inputs: the original image, the VAE model, and your painted mask. It encodes the image into latent space in a way that tells the diffusion model exactly which pixels it is free to change and which it must preserve. The KSampler then denoises only the masked region, guided by your prompt.
+
+## Prerequisites
+
+Download an inpainting-specific model and place it in `ComfyUI/models/checkpoints/`:
+
+- [512-inpainting-ema.safetensors](https://huggingface.co/Comfy-Org/stable_diffusion_2.1_repackaged/resolve/main/512-inpainting-ema.safetensors) — Stable Diffusion 2.1 inpainting model.
+
+<Tip>
+  You can use a standard SD1.5 checkpoint for inpainting, but models designed specifically for inpainting (e.g. `sd-v1-5-inpainting.ckpt`, `512-inpainting-ema.safetensors`) produce significantly cleaner, more natural-looking results with smoother edge blending.
+</Tip>
+
+## Running the Workflow
+
+<Steps>
+  <Step title="Load the inpainting workflow">
+    Go to **Workflow → Browse Workflow Templates** and select the inpainting template, or drag a ComfyUI inpainting workflow image onto the canvas to load it.
+  </Step>
+  <Step title="Load your inpainting model">
+    In the **Load Checkpoint** node, select your inpainting-capable model (e.g. `512-inpainting-ema.safetensors`).
+  </Step>
+  <Step title="Upload your source image">
+    Click **upload** in the **Load Image** node and select the image you want to edit.
+  </Step>
+  <Step title="Open the Mask Editor and paint your mask">
+    Right-click the **Load Image** node and choose **Open in Mask Editor**. The mask editor opens your image in a full-screen painting interface.
+
+    In the mask editor:
+    - Use the **brush** to paint over the region you want to regenerate. Painted areas appear as a white overlay.
+    - Adjust **brush size** and **opacity** in the right-hand panel.
+    - Use the **eraser** to correct any painting mistakes.
+    - Click **Save** when your mask covers exactly the region you want to change.
+  </Step>
+  <Step title="Write your prompt">
+    In the positive **CLIP Text Encoder**, describe what you want to appear in the masked region. Be specific — the model uses your prompt to fill in the masked area.
+  </Step>
+  <Step title="Run the generation">
+    Click **Queue** or press `Ctrl+Enter` (Windows/Linux) / `Cmd+Enter` (macOS). The result appears in the **Save Image** node. Only the masked region changes; everything outside it remains pixel-perfect.
+  </Step>
+</Steps>
+
+<Note>
+  The **Load Image** node is the gateway to the Mask Editor. Right-click it at any time to reopen the editor and repaint or refine your mask.
+</Note>
+
+## Key Node: VAE Encoder (for Inpainting)
+
+This specialised node replaces the standard VAE Encode node in an inpainting workflow. Its inputs are:
+
+| Input | Purpose |
+|-------|---------|
+| `pixels` | The source image to be encoded. |
+| `vae` | The VAE model from Load Checkpoint. |
+| `mask` | The painted mask from the Load Image node indicating which region to regenerate. |
+| `grow_mask_by` | Expands the mask outward by this many pixels to create a soft transition zone, preventing hard edges at the mask boundary. |
+
+Its output is a `latent` that carries both the encoded image and the mask information into the KSampler.
+
+## Tips for Better Inpainting Results
+
+- **Use an inpainting model.** Standard checkpoints can produce visible seams at mask edges. Dedicated inpainting models handle the blending automatically.
+- **Increase `grow_mask_by`.** A value of 6–12 pixels typically produces the smoothest transitions between the inpainted region and the original image.
+- **Run multiple times.** Because KSampler uses a random seed, each run produces a different fill for the masked region. Run several generations and pick the best result.
+- **Use a specific prompt.** Vague prompts produce unpredictable fills. Describe the exact content you want in the masked area in detail.
+- **Iterate.** If the first result is close but not perfect, copy the output image from the Save Image node (right-click → Copy to Clipspace), paste it into Load Image (right-click → Paste Clipspace), and repaint a smaller, more targeted mask to refine just the remaining problem area.

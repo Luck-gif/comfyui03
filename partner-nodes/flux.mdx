@@ -1,0 +1,184 @@
+---
+title: "Black Forest Labs FLUX Partner Nodes — ComfyUI"
+sidebarTitle: "FLUX"
+description: "Use FLUX.1 Kontext for natural-language image editing and FLUX.1 Pro Ultra for 4MP high-resolution generation inside ComfyUI workflows."
+---
+
+Black Forest Labs' FLUX Partner Nodes bring two of the most capable image models available into your ComfyUI canvas: **FLUX.1 Kontext** for precise natural-language image editing, and **FLUX.1 Pro Ultra** for high-resolution text-to-image generation up to 4 megapixels. Both nodes return standard `IMAGE` tensors that connect seamlessly with any other ComfyUI node — upscalers, ControlNets, video models, or local style transfer passes.
+
+Before using these nodes, ensure you have met the [Partner Nodes prerequisites](/partner-nodes/overview): log in to your Comfy account, maintain a positive credit balance, and access ComfyUI from `localhost`/`127.0.0.1` or via an API Key.
+
+<Note>
+Each FLUX node run consumes credits from your Comfy account balance. FLUX.1 Kontext [pro] costs **8.44 credits** per run; FLUX.1 Kontext [max] costs **16.88 credits**; FLUX.1 Pro Ultra costs **12.66 credits**. Check **Settings → Credits** for your current balance before running batch workflows.
+</Note>
+
+## FLUX.1 Kontext — Image Editing
+
+FLUX.1 Kontext is a dedicated image editing model. You provide an input image and a natural-language instruction, and Kontext applies the edit while preserving elements you did not ask to change. Its core strength is **context understanding**: it keeps character identity, composition, and structure stable across multiple iterative edits, making it ideal for controlled, multi-step image refinement.
+
+Two tiers are available:
+
+| Model | Best For |
+|---|---|
+| **Kontext [pro]** | Editing, compositing, and remixing. Strong balance of speed and quality. |
+| **Kontext [max]** | Maximum typographic accuracy, tightest prompt adherence, and fastest generation. |
+
+### Building a Kontext Workflow
+
+<Steps>
+  <Step title="Add a Load Image node">
+    Add a **Load Image** node and upload the image you want to edit.
+  </Step>
+
+  <Step title="Add the Flux.1 Kontext node">
+    Search for **Flux.1 Kontext Pro Image** (or Max) and add it to the canvas. Connect the `image` output from **Load Image** to the `image` input on the Kontext node.
+  </Step>
+
+  <Step title="Write an editing instruction">
+    Enter your edit instruction in the `prompt` field. Be specific — Kontext responds best to precise, unambiguous language.
+
+    ```
+    # Good: specific and unambiguous
+    "Change the car color to red while keeping everything else unchanged."
+
+    # Better: explicit about what to preserve
+    "Change the car color to red. Preserve the background, lighting, and all other objects."
+    ```
+  </Step>
+
+  <Step title="Configure optional parameters">
+    - `aspect_ratio`: Set the aspect ratio of the output image (between 1:4 and 4:1).
+    - `prompt_upsampling`: When enabled, the API automatically expands your prompt for richer results — but output becomes non-deterministic.
+  </Step>
+
+  <Step title="Connect Save Image and run">
+    Wire the output to a **Save Image** node and press **Queue** (`Ctrl+Enter`). The edited image is returned from the API and saved to `ComfyUI/output/`.
+  </Step>
+</Steps>
+
+### Multi-Image Input
+
+Kontext also supports multi-image input workflows using the **Image Stitch** node. Stitch multiple reference images into a single combined image, then pass it to Kontext for editing instructions that reference multiple subjects or assets.
+
+<Steps>
+  <Step title="Add multiple Load Image nodes">
+    Load each reference image separately (e.g. a person, an object, a background).
+  </Step>
+
+  <Step title="Stitch the images together">
+    Add an **Image Stitch** node and connect all your images to it. This combines them into a single image Kontext can reason about.
+  </Step>
+
+  <Step title="Write a cross-image instruction">
+    Describe the edit in terms of the specific subjects shown: `"Place the dog from the second image onto the sofa from the third image, with the girl from the first image sitting beside it."`
+  </Step>
+</Steps>
+
+### Prompt-Writing Tips for Kontext
+
+<Tabs>
+  <Tab title="Object Modification">
+    Use direct, action-based language. Name the object explicitly.
+
+    ```
+    ✅ "Change the jacket to a red leather biker jacket."
+    ❌ "Make it look cooler."
+    ```
+  </Tab>
+  <Tab title="Style Transfer">
+    Name the target style explicitly and specify what to preserve.
+
+    ```
+    ✅ "Transform to Bauhaus art style while maintaining the original composition and color palette."
+    ❌ "Make it artistic."
+    ```
+  </Tab>
+  <Tab title="Character Consistency">
+    Reference the character by visible features, not pronouns.
+
+    ```
+    ✅ "The woman with short black hair — change her jacket to a red leather coat while maintaining the same facial features and expression."
+    ❌ "Change her jacket."
+    ```
+  </Tab>
+  <Tab title="Background Replacement">
+    Anchor the subject explicitly in the new scene.
+
+    ```
+    ✅ "Change the background to a snowy mountain landscape while keeping the person in the exact same position, scale, and pose."
+    ❌ "Put her on a mountain."
+    ```
+  </Tab>
+  <Tab title="Text Editing">
+    Use quotation marks around the original and replacement text.
+
+    ```
+    ✅ "Replace 'SALE' with 'NEW ARRIVAL', maintaining the same font style and size."
+    ❌ "Change the sign text."
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## FLUX.1 Pro Ultra — High-Resolution Text-to-Image
+
+FLUX.1 Pro Ultra generates images at up to **4 megapixels** — four times the resolution of the standard FLUX.1 Pro — while keeping generation times under 10 seconds. It offers two modes:
+
+| Mode | Best For |
+|---|---|
+| **Ultra** (default) | Advertising, e-commerce, product photography — maximum detail at scale. |
+| **Raw** | Natural portraits, landscapes, and photography-style images. Reduces the "AI look" with more organic skin tones and lighting. |
+
+### Text-to-Image Workflow
+
+<Steps>
+  <Step title="Add the Flux 1.1 Pro Ultra Image node">
+    Search for **Flux 1.1 [pro] Ultra Image** and add it to the canvas.
+  </Step>
+
+  <Step title="Write your prompt">
+    Enter a detailed text description in the `prompt` field. FLUX.1 Pro Ultra has strong prompt adherence — the more specific your description, the closer the result.
+  </Step>
+
+  <Step title="Choose the mode">
+    Set `raw` to `true` for natural/photographic output or `false` for the standard Ultra mode.
+  </Step>
+
+  <Step title="Run and save">
+    Connect to a **Save Image** node and press **Queue**. The generated image is returned at your specified resolution and saved to `ComfyUI/output/`.
+  </Step>
+</Steps>
+
+### Image-to-Image (Remix) Workflow
+
+When you connect an image to the `image_prompt` input, FLUX.1 Pro Ultra blends the reference image's visual character into the generated output.
+
+<Steps>
+  <Step title="Enable the image_prompt input">
+    Right-click the **Flux 1.1 [pro] Ultra Image** node and set the `image_prompt` input mode to **Always** to reveal the input socket.
+  </Step>
+
+  <Step title="Connect a reference image">
+    Add a **Load Image** node, upload your reference, and connect it to `image_prompt`.
+  </Step>
+
+  <Step title="Adjust image_prompt_strength">
+    Set `image_prompt_strength` between `0.0` (prompt-only, ignores reference) and `1.0` (closely follows reference visual style). Values around `0.3–0.6` produce a balanced remix.
+  </Step>
+
+  <Step title="Run">
+    Queue the workflow to generate a new image that blends your prompt with the reference image's aesthetics.
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Partner Nodes Overview" icon="grid" href="/partner-nodes/overview">
+    Login requirements, credit setup, and how to disable all Partner Nodes.
+  </Card>
+  <Card title="Partner Nodes Pricing" icon="credit-card" href="/partner-nodes/pricing">
+    Full credit cost table for FLUX and all other Partner Node providers.
+  </Card>
+</CardGroup>

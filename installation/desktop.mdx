@@ -1,0 +1,122 @@
+---
+title: "Install Comfy Desktop — ComfyUI Desktop App"
+sidebarTitle: "Desktop App"
+description: "Comfy Desktop is a multi-instance launcher for ComfyUI on Windows, macOS, and Linux. Install, manage, and update ComfyUI instances from one app."
+---
+
+Comfy Desktop is a standalone application that installs, manages, and launches multiple ComfyUI instances from a single launcher. You don't need to install Python or manage dependencies yourself — Comfy Desktop handles everything automatically. Each ComfyUI instance is isolated with its own version, custom nodes, and settings.
+
+Comfy Desktop is fully open-source. View the source code on [GitHub](https://github.com/Comfy-Org/Comfy-Desktop).
+
+<Note>
+  Comfy Desktop builds on the stable release of ComfyUI. If you need the very latest nightly commit, use the [Windows Portable](/installation/windows-portable) or [Manual Install](/installation/manual) methods instead.
+</Note>
+
+## System requirements
+
+| Platform | Requirement |
+|---|---|
+| **Windows** | Windows 10 or later (x64 or ARM64) |
+| **macOS** | macOS 13 (Ventura) or later, Apple Silicon only |
+| **Linux** | Debian-based distribution (community build) |
+| **Disk space** | 4.85 GB per ComfyUI instance (minimum) |
+| **RAM** | 8 GB minimum; 16 GB recommended |
+| **GPU** | Dedicated GPU recommended (NVIDIA or AMD); CPU-only is supported |
+
+## Download and install
+
+Download the latest Comfy Desktop installer for your platform from **[comfy.org/download](https://www.comfy.org/download)**. The page auto-detects your operating system.
+
+<Tabs>
+  <Tab title="Windows">
+    <Steps>
+      <Step title="Run the installer">
+        Double-click the downloaded `.exe` file and follow the setup prompts. The NSIS installer places Comfy Desktop in your Program Files and creates a Start Menu entry and desktop shortcut.
+      </Step>
+      <Step title="Launch Comfy Desktop">
+        Open Comfy Desktop from the Start Menu or your desktop shortcut. On first launch you see the **Welcome** screen where you create your first ComfyUI instance.
+      </Step>
+      <Step title="Create your first instance">
+        Follow the on-screen setup wizard. Comfy Desktop downloads the ComfyUI core, Python environment, and dependencies. This takes a few minutes depending on your connection speed.
+      </Step>
+    </Steps>
+
+    <Note>
+      **Migrating from Desktop Legacy?** Comfy Desktop auto-detects your previous single-instance installation and offers to migrate it — custom nodes, workflows, models, and settings are all carried over. The old installation is kept as a backup.
+    </Note>
+  </Tab>
+  <Tab title="macOS">
+    <Steps>
+      <Step title="Open the disk image">
+        Double-click the downloaded `.dmg` file to mount it.
+      </Step>
+      <Step title="Install the app">
+        Drag **Comfy Desktop** into your **Applications** folder.
+      </Step>
+      <Step title="Launch Comfy Desktop">
+        Open it from Launchpad or Spotlight. On first launch macOS may show a security warning — go to **System Settings → Privacy & Security** and click **Open Anyway**.
+      </Step>
+      <Step title="Create your first instance">
+        Follow the setup wizard to download and configure your first ComfyUI instance.
+      </Step>
+    </Steps>
+
+    <Note>
+      **Migrating from Desktop Legacy?** Comfy Desktop detects and migrates your existing install automatically, including custom nodes, workflows, models, and settings. Your old installation is preserved as a backup.
+    </Note>
+  </Tab>
+  <Tab title="Linux">
+    Comfy Desktop does not provide an official pre-built Linux binary. You can build it from source by following the instructions in the [Comfy Desktop repository](https://github.com/Comfy-Org/Comfy-Desktop).
+
+    For a supported Linux installation, use the [Manual Install](/installation/manual) method instead.
+  </Tab>
+</Tabs>
+
+## Managing instances
+
+From the Comfy Desktop home screen you can:
+
+- **Create a new instance** — each instance gets its own ComfyUI version, custom nodes, and model folder.
+- **Launch an instance** — click it to open its ComfyUI interface in your browser.
+- **Delete an instance** — removes the instance but does not delete shared models.
+
+## Updating Comfy Desktop
+
+Comfy Desktop checks for updates automatically. When a new version is available, a **Desktop Update Ready** banner appears at the top of the window — click it to restart and apply the update immediately.
+
+To check for updates manually: open the **hamburger menu (≡)** → **Desktop Settings** → **Updates** → **Check for updates**.
+
+You can also toggle **Automatically install Desktop updates** in the same panel.
+
+## Uninstalling
+
+Uninstalling the app removes only the launcher. Your ComfyUI instances, models, and outputs are stored separately and are **not deleted automatically**.
+
+<Tabs>
+  <Tab title="Windows">
+    Go to **Settings → Apps → Installed apps**, find **Comfy Desktop**, and click **Uninstall**.
+
+    Data locations that remain after uninstall:
+
+    | Data | Location |
+    |---|---|
+    | ComfyUI instances | `%USERPROFILE%\ComfyUI-Installs` |
+    | Shared models & outputs | `%USERPROFILE%\ComfyUI-Shared` |
+    | App settings & logs | `%APPDATA%\Comfy Desktop` |
+  </Tab>
+  <Tab title="macOS">
+    Open **Finder → Applications**, right-click **Comfy Desktop**, and choose **Move to Trash**.
+
+    Data locations that remain after uninstall:
+
+    | Data | Location |
+    |---|---|
+    | ComfyUI instances | `~/ComfyUI-Installs` |
+    | Shared models & outputs | `~/ComfyUI-Shared` |
+    | App settings & logs | `~/Library/Application Support/Comfy Desktop` |
+  </Tab>
+</Tabs>
+
+<Warning>
+  Deleting the data folders above permanently removes your models, outputs, and custom node configurations. Only do this if you intend a full cleanup.
+</Warning>

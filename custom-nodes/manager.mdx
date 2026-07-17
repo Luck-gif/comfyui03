@@ -1,0 +1,132 @@
+---
+title: "ComfyUI Manager: Install & Manage Custom Nodes"
+sidebarTitle: "Manager"
+description: "Use ComfyUI Manager to install, update, disable, and remove custom node packages, download models, and manage snapshots from one place."
+---
+
+ComfyUI Manager is the built-in hub for extending ComfyUI. It lets you discover and install community-built node packages, keep everything up to date, and safely roll back your setup if something breaks — all without touching the command line.
+
+## Opening the Manager
+
+Click the **Manager** button in the ComfyUI toolbar to open the Manager panel. The new UI shows a left-side filter bar, a top search bar, and a detail panel on the right that appears when you select a node package.
+
+<Note>
+  ComfyUI Desktop users have Manager enabled by default. If you are on a manual or portable install, you may need to start ComfyUI with the `--enable-manager` flag. See the [Manager installation guide](/custom-nodes/installing) for setup steps.
+</Note>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Custom Node Management" icon="puzzle-piece">
+    Install, update, disable, enable, and uninstall node packages from the registry.
+  </Card>
+  <Card title="Model Downloads" icon="download">
+    Browse and download models from Hugging Face and other sources directly inside ComfyUI.
+  </Card>
+  <Card title="Snapshot Management" icon="camera">
+    Save a snapshot of your current environment before making changes so you can revert if needed.
+  </Card>
+  <Card title="Missing Node Detection" icon="magnifying-glass">
+    Load any workflow and Manager will automatically detect nodes you don't have and offer to install them.
+  </Card>
+</CardGroup>
+
+## Searching for nodes
+
+Use the search bar at the top of the Manager panel to find packages. Toggle the **Filter** switch to search by:
+
+- **Node Pack** — find a complete custom node package by name or keyword.
+- **Node** — search for a specific individual node across all installed packs.
+
+The left-side filter bar lets you narrow the list to installed nodes, nodes used in the current workflow, nodes with available updates, or missing nodes.
+
+## Installing a node package
+
+<Steps>
+  <Step title="Open Manager">
+    Click the **Manager** button in the ComfyUI toolbar.
+  </Step>
+  <Step title="Search for the package">
+    Type the package name or a related keyword into the search bar.
+  </Step>
+  <Step title="Select the package">
+    Click the package card to expand the detail panel on the right.
+  </Step>
+  <Step title="Install">
+    Click **Install** in the detail panel. To pin a specific version, choose it from the **Version** dropdown before clicking Install.
+  </Step>
+  <Step title="Restart ComfyUI">
+    Restart ComfyUI when prompted to load the new nodes.
+  </Step>
+</Steps>
+
+## Updating nodes
+
+<Steps>
+  <Step title="Filter to updatable nodes">
+    In the left filter bar, select **Has Update Available** to see only packages with newer versions.
+  </Step>
+  <Step title="Select a version">
+    Click a package card, then choose the target version from the **Version** dropdown.
+  </Step>
+  <Step title="Click Update">
+    Click the **Update** button in the detail panel.
+  </Step>
+</Steps>
+
+<Tip>
+  If you are experiencing compatibility issues after a ComfyUI update, updating all your node packages at once is the fastest first step to resolve them.
+</Tip>
+
+## Handling missing nodes
+
+When you open a workflow that requires nodes you haven't installed, Manager shows a prompt automatically. You can:
+
+- Click **Install All** to install every missing package in one step.
+- Click **Open Manager** to review each package before installing.
+
+You can also trigger a manual scan: select a workflow node in the canvas, then click **Missing** in the Manager detail panel.
+
+## Saving and restoring snapshots
+
+Before installing a new node or updating several packages at once, save a snapshot so you can return to a known-good state.
+
+<Steps>
+  <Step title="Save a snapshot">
+    In the Manager panel, go to **Snapshot** and click **Save Current State**. Manager records the exact versions of every installed package.
+  </Step>
+  <Step title="Restore a snapshot">
+    If something breaks after an update, return to **Snapshot**, select the saved state, and click **Restore**. ComfyUI will revert to those exact versions after a restart.
+  </Step>
+</Steps>
+
+<Warning>
+  Restoring a snapshot overwrites your current package versions. Save a new snapshot first if you want to preserve your current state before reverting.
+</Warning>
+
+## Disabling a node package
+
+If a package causes startup errors but you don't want to uninstall it permanently, you can disable it:
+
+<Steps>
+  <Step title="Find the package">
+    Search for it in Manager or filter to **Installed**.
+  </Step>
+  <Step title="Disable">
+    Click the package card and toggle **Enabled** off in the detail panel. The package stays on disk but is not loaded at startup.
+  </Step>
+  <Step title="Restart">
+    Restart ComfyUI to apply the change.
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installing Custom Nodes" href="/custom-nodes/installing" icon="circle-down">
+    Learn both Manager-based and manual installation methods.
+  </Card>
+  <Card title="Troubleshooting Custom Nodes" href="/custom-nodes/troubleshooting" icon="wrench">
+    Diagnose and fix startup errors caused by custom nodes.
+  </Card>
+</CardGroup>

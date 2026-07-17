@@ -1,0 +1,134 @@
+---
+title: "Text to Image in ComfyUI — Complete Tutorial"
+sidebarTitle: "Text to Image"
+description: "Step-by-step guide to running your first text-to-image workflow in ComfyUI — load a model, write prompts, and generate images with SD1.5."
+---
+
+Text-to-image is the foundational AI generation workflow: you describe what you want in plain text, and a diffusion model translates those words into a pixel image. In ComfyUI this process is represented as a graph of connected nodes — each node handles one step of the pipeline, giving you full control over every parameter. This tutorial walks you through the complete default text-to-image workflow using a Stable Diffusion 1.5 checkpoint.
+
+## Prerequisites
+
+Before you start, make sure you have at least one SD1.5-compatible model file inside your `ComfyUI/models/checkpoints/` folder. Good options include:
+
+- [v1-5-pruned-emaonly-fp16.safetensors](https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive/blob/main/v1-5-pruned-emaonly-fp16.safetensors)
+- [Dreamshaper 8](https://civitai.com/models/4384?modelVersionId=128713)
+- [Anything V5](https://civitai.com/models/9409?modelVersionId=30163)
+
+## Running the Workflow
+
+<Steps>
+  <Step title="Load the text-to-image workflow">
+    Go to **Workflow → Browse Workflow Templates** in the main menu and select **Text to Image**, or drag a ComfyUI-generated image that contains an embedded workflow onto the canvas.
+  </Step>
+  <Step title="Select your model in Load Checkpoint">
+    Click the model selector in the **Load Checkpoint** node. Use the arrow buttons or click the text field to choose the SD1.5 checkpoint you downloaded. Make sure no entry shows `null`.
+  </Step>
+  <Step title="Write your prompts">
+    Find the two **CLIP Text Encoder** nodes. The one connected to the **Positive** input of KSampler is your positive prompt (what you want in the image). The one connected to the **Negative** input is your negative prompt (what you want to exclude).
+  </Step>
+  <Step title="Run the generation">
+    Click the **Queue** button in the top-right, or press `Ctrl+Enter` (Windows/Linux) / `Cmd+Enter` (macOS). Watch the **KSampler** node turn green as it runs. When it finishes, the **Save Image** node displays your result.
+  </Step>
+</Steps>
+
+<Note>
+  Each run uses a different random seed by default, so every generation produces a unique image even with the same prompt. If you want to reproduce a specific result, note the seed value shown in the KSampler node and lock it before re-running.
+</Note>
+
+## Node-by-Node Explanation
+
+The default text-to-image workflow contains six nodes that each play a distinct role.
+
+### A. Load Checkpoint
+
+Loads a checkpoint model file and splits it into three components that feed the rest of the workflow:
+
+| Output | What it is |
+|--------|-----------|
+| **MODEL (UNet)** | The diffusion model that drives the denoising process and shapes the generated image. |
+| **CLIP** | The text encoder that converts your written prompts into semantic vectors the model can understand. |
+| **VAE** | The Variational Autoencoder that converts between latent space (compressed math) and pixel space (the final image). |
+
+### B. Empty Latent Image
+
+Defines the canvas dimensions for your generation. The **width** and **height** widgets set the output resolution. SD1.5 works best at **512 × 512** pixels; going significantly larger can degrade quality without an upscaling step.
+
+### C. CLIP Text Encoder (×2)
+
+Each instance encodes one prompt into conditioning vectors:
+
+- The encoder wired to **KSampler → positive** carries your positive prompt (elements you want to appear).
+- The encoder wired to **KSampler → negative** carries your negative prompt (elements you want to suppress).
+
+### D. KSampler
+
+The KSampler is the heart of the workflow. It runs the iterative denoising loop that transforms random noise into your image, guided by the conditioning from your prompts.
+
+| Parameter | Description |
+|-----------|-------------|
+| **seed** | Random number that initialises the noise. Different seeds produce different images from the same prompt. |
+| **control_after_generate** | How the seed changes between runs: Fixed, Increment, Decrement, or Randomize. |
+| **steps** | Number of denoising iterations. More steps → finer detail, but longer generation time. 20–30 is a good default. |
+| **cfg** | Classifier-Free Guidance scale. Higher values make the output follow the prompt more strictly. Values between 7 and 12 work well for SD1.5; very high values (>15) can over-saturate and distort. |
+| **sampler_name** | The mathematical algorithm used for each denoising step (e.g. `euler`, `dpm_2`, `dpmpp_2m`). |
+| **scheduler** | Controls how noise is reduced across steps (e.g. `normal`, `karras`, `exponential`). |
+| **denoise** | Denoising strength. `1.0` starts from pure noise (standard text-to-image). Values below `1.0` retain structure from the input latent — relevant for image-to-image workflows. |
+
+### E. VAE Decode
+
+Converts the latent-space tensor output from the KSampler back into a full-resolution pixel image that can be displayed and saved.
+
+### F. Save Image
+
+Previews the decoded image directly on the canvas and saves it to `ComfyUI/output/` on disk. Right-click the preview to save it to a custom location.
+
+## Prompt Tips for SD1.5
+
+<Tip>
+  SD1.5 was trained primarily on English-language captions. Write your prompts in English for best results.
+</Tip>
+
+- Separate concepts with commas: `forest, misty morning, golden light`
+- Use short phrases rather than full sentences.
+- Boost important keywords with weights: `(golden hour:1.2)` — the number above 1.0 increases that element's influence; below 1.0 reduces it.
+- Add quality boosters: `masterpiece, best quality, 4k, highly detailed`
+
+### Example Prompts
+
+**Anime / illustration style**
+
+```text
+anime style, 1girl with long pink hair, cherry blossom background,
+studio ghibli aesthetic, soft lighting, intricate details,
+masterpiece, best quality, 4k
+```
+
+```text
+low quality, blurry, deformed hands, extra fingers
+```
+
+**Realistic portrait**
+
+```text
+(ultra realistic portrait:1.3), (elegant woman in crimson silk dress:1.2),
+full body, soft cinematic lighting, (golden hour:1.2),
+(fujifilm XT4:1.1), shallow depth of field,
+(skin texture details:1.3), (film grain:1.1),
+gentle wind flow, warm color grading, (perfect facial symmetry:1.3)
+```
+
+```text
+deformed, cartoon, anime, doll, plastic skin, overexposed, blurry, extra fingers
+```
+
+**Artistic / fantasy style**
+
+```text
+fantasy elf, detailed character, glowing magic, vibrant colors,
+long flowing hair, elegant armor, ethereal beauty, mystical forest,
+magical aura, high detail, soft lighting, fantasy portrait, Artgerm style
+```
+
+```text
+blurry, low detail, cartoonish, unrealistic anatomy, out of focus, cluttered, flat lighting
+```

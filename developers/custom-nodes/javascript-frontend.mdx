@@ -1,0 +1,270 @@
+---
+title: "Custom Node JavaScript Frontend Development"
+sidebarTitle: "JavaScript Frontend"
+description: "Add UI functionality to ComfyUI with JavaScript extensions: hooks, sidebar panels, commands, keybindings, context menus, and real-time event listeners."
+---
+
+ComfyUI's browser frontend is extensible through a registration API. Extensions are JavaScript files that the frontend loads automatically from your custom node's `js/` directory. You can use extensions to modify node appearance, add widgets, register commands, create sidebar panels, or react to real-time workflow events — all without touching the Python backend.
+
+## Setting up the JavaScript directory
+
+Export `WEB_DIRECTORY` from your node's `__init__.py` to tell ComfyUI where to find your JavaScript files:
+
+```python
+# custom_nodes/my_node_pack/__init__.py
+
+NODE_CLASS_MAPPINGS = { ... }
+NODE_DISPLAY_NAME_MAPPINGS = { ... }
+
+WEB_DIRECTORY = "./js"
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
+```
+
+Place `.js` files inside the `js/` subdirectory. ComfyUI loads every `.js` file in that directory automatically when the browser starts. You do not need to reference individual filenames.
+
+```
+my_node_pack/
+├── __init__.py
+├── nodes.py
+└── js/
+    └── my_extension.js   ← loaded automatically
+```
+
+## Registering an extension
+
+Every frontend extension starts by importing the global `app` object and calling `app.registerExtension`:
+
+```javascript
+import { app } from "../../scripts/app.js";
+
+app.registerExtension({
+    name: "MyNodePack.MyExtension",  // must be globally unique
+    async setup() {
+        // Called once after ComfyUI finishes loading
+        console.log("My extension is ready.");
+    },
+});
+```
+
+The `name` field must be unique across all installed extensions. Use a namespace prefix matching your node pack.
+
+## Extension hooks
+
+Hooks are methods on your extension object that ComfyUI calls at specific points during the application lifecycle. Define only the hooks you need.
+
+### `setup()`
+
+Called once after the full startup sequence completes. Use it to register event listeners, add global menu items, or perform one-time initialization.
+
+```javascript
+async setup() {
+    app.api.addEventListener("my_pack.status_update", (event) => {
+        console.log("Status:", event.detail.message);
+    });
+}
+```
+
+### `beforeRegisterNodeDef(nodeType, nodeData, app)`
+
+Called once for every node type when the node definitions are loaded. Use it to modify the behavior or appearance of specific node types. `nodeType.ComfyClass` holds the Python class name.
+
+```javascript
+async beforeRegisterNodeDef(nodeType, nodeData, app) {
+    if (nodeType.comfyClass === "MyProcessingNode") {
+        // Add a custom widget to this node type
+        const originalOnAdded = nodeType.prototype.onAdded;
+        nodeType.prototype.onAdded = function () {
+            originalOnAdded?.apply(this, arguments);
+            this.addWidget("button", "Run Preview", null, () => {
+                console.log("Preview clicked on node", this.id);
+            });
+        };
+    }
+}
+```
+
+### `nodeCreated(node)`
+
+Called when a specific node instance is created. Use it to customize individual nodes after they are added to the graph.
+
+```javascript
+async nodeCreated(node) {
+    if (node.comfyClass === "MyProcessingNode") {
+        node.color = "#1a1a2e";  // set a custom node color
+    }
+}
+```
+
+### `loadedGraphNode(node, app)`
+
+Called for each node when a saved workflow is loaded. Use it to restore any custom state you stored.
+
+```javascript
+loadedGraphNode(node, app) {
+    if (node.comfyClass === "MyProcessingNode") {
+        // Restore custom state from node.properties
+    }
+}
+```
+
+### `init()`
+
+Called after the graph object is created but before any nodes are registered. Use it for low-level graph or app modifications. Changes here may conflict with other extensions; prefer higher-level hooks when possible.
+
+### Lifecycle call order
+
+On page load, hooks fire in this sequence:
+
+```
+init
+addCustomNodeDefs
+getCustomWidgets
+beforeRegisterNodeDef  ← for each node type
+registerCustomNodes
+beforeConfigureGraph
+nodeCreated            ← for each node in the graph
+loadedGraphNode        ← for each node in the graph
+afterConfigureGraph
+setup
+```
+
+When a user loads a saved workflow:
+```
+beforeConfigureGraph
+nodeCreated            ← for each node
+loadedGraphNode        ← for each node
+afterConfigureGraph
+```
+
+## Listening for server events
+
+Custom nodes can push WebSocket messages from Python to the browser. Listen for them in `setup()`:
+
+```javascript
+async setup() {
+    app.api.addEventListener("my_pack.image_selected", (event) => {
+        const { node: nodeId, index } = event.detail;
+        console.log(`Node ${nodeId} selected image ${index}`);
+    });
+}
+```
+
+The `event.detail` object contains whatever dictionary your Python code passed to `PromptServer.instance.send_sync`.
+
+## Calling custom server routes
+
+Use `api.fetchApi` to call HTTP endpoints you registered in Python:
+
+```javascript
+import { api } from "../../scripts/api.js";
+
+async function sendToServer(nodeId, value) {
+    const body = new FormData();
+    body.append("node_id", nodeId);
+    body.append("value", value);
+    const response = await api.fetchApi("/my_custom_route", {
+        method: "POST",
+        body,
+    });
+    return response.json();
+}
+```
+
+## Adding UI features
+
+### Toast notifications
+
+```javascript
+app.extensionManager.toast.add({
+    severity: "info",          // "info" | "success" | "warn" | "error"
+    summary: "Done",
+    detail: "Processing complete",
+    life: 3000,                // milliseconds; omit for persistent
+});
+```
+
+### Commands and keybindings
+
+```javascript
+async setup() {
+    app.registerExtension({
+        name: "MyPack.Commands",
+        commands: [
+            {
+                id: "MyPack.RunPreview",
+                label: "Run Preview",
+                function: () => runPreview(),
+            },
+        ],
+        keybindings: [
+            {
+                commandId: "MyPack.RunPreview",
+                combo: { key: "p", ctrl: true, shift: true },
+            },
+        ],
+    });
+}
+```
+
+### Sidebar panel
+
+```javascript
+async setup() {
+    app.extensionManager.registerSidebarTab({
+        id: "my_pack.panel",
+        icon: "pi pi-images",
+        title: "My Panel",
+        tooltip: "My Node Pack Panel",
+        type: "custom",
+        render: (container) => {
+            container.innerHTML = "<p>Hello from my sidebar!</p>";
+        },
+    });
+}
+```
+
+## Full extension example
+
+The following extension adds a message listener and a sidebar panel for a custom node:
+
+```javascript
+import { app } from "../../scripts/app.js";
+
+app.registerExtension({
+    name: "MyNodePack.ImageSelector",
+
+    async setup() {
+        // Listen for messages pushed from Python
+        app.api.addEventListener(
+            "my_pack.image_selected",
+            (event) => {
+                app.extensionManager.toast.add({
+                    severity: "success",
+                    summary: "Image Selected",
+                    detail: `Picked image ${event.detail.index + 1}`,
+                    life: 2000,
+                });
+            }
+        );
+    },
+
+    async beforeRegisterNodeDef(nodeType, nodeData, app) {
+        if (nodeType.comfyClass === "ImageSelectorNode") {
+            // Highlight the node when it finishes executing
+            const origOnExecuted = nodeType.prototype.onExecuted;
+            nodeType.prototype.onExecuted = function (message) {
+                origOnExecuted?.apply(this, arguments);
+                this.color = "#2a4a2a";
+            };
+        }
+    },
+});
+```
+
+<Tip>
+  For complex UIs with multiple components, use the [ComfyUI-React-Extension-Template](https://github.com/Comfy-Org/ComfyUI-React-Extension-Template). It provides a full React + TypeScript + Vite setup with hot-reload and the same `app.registerExtension` integration.
+</Tip>
+
+<Note>
+  ComfyUI is under active development. New hooks are added regularly. Search for `#invokeExtensions` in `app.js` in your local ComfyUI installation to discover all available hooks in the version you are running.
+</Note>

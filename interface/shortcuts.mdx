@@ -1,0 +1,106 @@
+---
+title: "ComfyUI Keyboard Shortcuts Reference"
+sidebarTitle: "Shortcuts"
+description: "Complete keyboard shortcut reference for ComfyUI on Windows, Linux, and macOS — plus how to customise every binding in Settings."
+---
+
+ComfyUI supports a full set of keyboard shortcuts to speed up every part of your workflow — from running generations to navigating the canvas to managing nodes. All shortcuts are fully customisable, so you can remap any command to suit your preferences.
+
+## Customising Shortcuts
+
+To change any keyboard shortcut:
+
+<Steps>
+  <Step title="Open Settings">
+    Click the **gear icon** in the bottom toolbar or press `Ctrl+,` (Windows/Linux) / `Cmd+,` (macOS).
+  </Step>
+  <Step title="Select Keybindings">
+    Choose the **Keybindings** category from the left panel of the Settings dialog.
+  </Step>
+  <Step title="Edit a binding">
+    Find the command you want to rebind, click the **edit icon** next to it, and press your desired key combination.
+  </Step>
+</Steps>
+
+## Shortcut Reference
+
+<Tabs>
+  <Tab title="Windows / Linux">
+
+| Shortcut | Command |
+|----------|---------|
+| `Ctrl + Enter` | Execute prompt (run the workflow) |
+| `Ctrl + Shift + Enter` | Execute prompt (frontend queue) |
+| `Ctrl + Alt + Enter` | Interrupt current generation |
+| `Ctrl + Z` / `Ctrl + Y` | Undo / Redo |
+| `Ctrl + S` | Save workflow |
+| `Ctrl + O` | Open / load workflow |
+| `Ctrl + A` | Select all nodes |
+| `Alt + C` | Collapse / expand selected nodes |
+| `Ctrl + M` | Mute / unmute selected nodes |
+| `Ctrl + B` | Bypass / un-bypass selected nodes |
+| `Delete` or `Backspace` | Delete selected nodes |
+| `Backspace` | Clear the entire workflow |
+| `Space` | Hold and drag to pan the canvas |
+| `Ctrl + Click` or `Shift + Click` | Add a node to the current selection |
+| `Ctrl + C` / `Ctrl + V` | Copy and paste selected nodes (without preserving connections from unselected nodes) |
+| `Ctrl + C` / `Ctrl + Shift + V` | Copy and paste selected nodes (preserving connections from unselected output nodes) |
+| `Shift + Drag` | Move multiple selected nodes simultaneously |
+| `Ctrl + G` | Add a group frame around selected nodes |
+| `Ctrl + ,` | Open Settings dialog |
+| `Alt + =` | Zoom in (canvas) |
+| `Alt + -` | Zoom out (canvas) |
+| `.` | Fit view to selected nodes |
+| `P` | Pin / unpin selected nodes |
+| `Q` | Toggle Queue sidebar panel |
+| `W` | Toggle Workflows sidebar panel |
+| `N` | Toggle Node Library sidebar panel |
+| `M` | Toggle Model Library sidebar panel |
+| `Ctrl + \`` | Toggle console / log panel |
+| `F` | Toggle focus mode (full-screen canvas) |
+| `R` | Refresh node definitions |
+| `Double-click` (canvas) | Open quick-search to add a node |
+
+  </Tab>
+  <Tab title="macOS">
+
+| Shortcut | Command |
+|----------|---------|
+| `Cmd ⌘ + Enter` | Execute prompt (run the workflow) |
+| `Cmd ⌘ + Shift + Enter` | Execute prompt (frontend queue) |
+| `Cmd ⌘ + Opt ⌥ + Enter` | Interrupt current generation |
+| `Cmd ⌘ + Z` / `Cmd ⌘ + Y` | Undo / Redo |
+| `Cmd ⌘ + S` | Save workflow |
+| `Cmd ⌘ + O` | Open / load workflow |
+| `Cmd ⌘ + A` | Select all nodes |
+| `Opt ⌥ + C` | Collapse / expand selected nodes |
+| `Cmd ⌘ + M` | Mute / unmute selected nodes |
+| `Cmd ⌘ + B` | Bypass / un-bypass selected nodes |
+| `Delete` or `Backspace` | Delete selected nodes |
+| `Backspace` | Clear the entire workflow |
+| `Space` | Hold and drag to pan the canvas |
+| `Cmd ⌘ + Click` or `Shift + Click` | Add a node to the current selection |
+| `Cmd ⌘ + C` / `Cmd ⌘ + V` | Copy and paste selected nodes (without preserving connections from unselected nodes) |
+| `Cmd ⌘ + C` / `Cmd ⌘ + Shift + V` | Copy and paste selected nodes (preserving connections from unselected output nodes) |
+| `Shift + Drag` | Move multiple selected nodes simultaneously |
+| `Cmd ⌘ + G` | Add a group frame around selected nodes |
+| `Cmd ⌘ + ,` | Open Settings dialog |
+| `Opt ⌥ + =` | Zoom in (canvas) |
+| `Opt ⌥ + -` | Zoom out (canvas) |
+| `.` | Fit view to selected nodes |
+| `P` | Pin / unpin selected nodes |
+| `Q` | Toggle Queue sidebar panel |
+| `W` | Toggle Workflows sidebar panel |
+| `N` | Toggle Node Library sidebar panel |
+| `M` | Toggle Model Library sidebar panel |
+| `Cmd ⌘ + \`` | Toggle console / log panel |
+| `F` | Toggle focus mode (full-screen canvas) |
+| `R` | Refresh node definitions |
+| `Double-click` (canvas) | Open quick-search to add a node |
+
+  </Tab>
+</Tabs>
+
+<Tip>
+  Press `F` to enter **Focus Mode** and hide all toolbars for a distraction-free canvas view. Press `F` again to return to the normal layout.
+</Tip>

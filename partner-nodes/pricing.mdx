@@ -1,0 +1,115 @@
+---
+title: "Partner Nodes Pricing & Credits — ComfyUI"
+sidebarTitle: "Pricing"
+description: "Understand ComfyUI Partner Nodes credits: how to buy, credit types, expiry rules, refund policy, and per-model pricing for OpenAI, FLUX, Kling, and more."
+---
+
+Partner Nodes use a prepaid credits system. You purchase credits in advance and they are deducted when a Partner Node run completes successfully. There are no subscriptions, no surprise charges, and no minimum spend. If you run out of credits, Partner Nodes stop working until you top up — your balance cannot be used as a credit line.
+
+**Exchange rate: 211 credits = $1 USD.** All prices on this page are expressed in credits.
+
+## Buying Credits
+
+<Steps>
+  <Step title="Open Settings → Credits">
+    Inside ComfyUI, open the **Settings** menu and navigate to the **Credits** section. This panel is only visible when you are logged in to a Comfy account.
+  </Step>
+
+  <Step title="Choose a top-up amount">
+    Select the credit bundle you want to purchase. Larger bundles offer a better per-credit rate.
+  </Step>
+
+  <Step title="Complete payment via Stripe">
+    Click **Purchase** and complete the checkout through Stripe's secure payment page. Major credit and debit cards are accepted.
+  </Step>
+
+  <Step title="Verify your balance">
+    After payment, your credit balance updates in **Settings → Credits**. If it does not update immediately, refresh the ComfyUI page or restart the application.
+  </Step>
+</Steps>
+
+## Credit Types and Expiry
+
+Not all credits expire on the same schedule. Check which type you have in **Settings → Credits**.
+
+| Credit Type | How You Get Them | Expiry |
+|---|---|---|
+| **Monthly credits** | Included with a subscription plan | Expire at the end of the billing cycle — unused credits do **not** roll over |
+| **Top-up credits** | One-time purchase via Stripe | Expire **1 year** after the date of purchase |
+
+<Note>
+Monthly credits expire at the end of each billing cycle regardless of how many you have used. Top up with one-time credit purchases if you need credits that last longer.
+</Note>
+
+## Refund and Transfer Policy
+
+<Note>
+Credits are **non-refundable** and **non-transferable**. Once purchased, credits cannot be moved to another account, exchanged for cash, or refunded — except in cases where a confirmed technical error on Comfy's side caused credits to be incorrectly deducted. If you believe you were charged for a run that failed due to a platform error, contact [support@comfy.org](mailto:support@comfy.org) with details of the failed run.
+</Note>
+
+Credits are locked to the account that purchased them. You may use the same account on as many devices as you like, but you cannot share a credit balance with another user.
+
+## Negative Balance Caveat
+
+<Note>
+Your balance should never be used as a credit line, but a temporary negative balance is possible. Because some Partner Node APIs cannot report their cost until after the run completes, a race condition can occur: if multiple runs finish simultaneously and your balance is nearly zero, one run may push the balance slightly negative. When your balance is negative, all Partner Nodes are blocked until you top up and return to a positive balance. Keep a buffer of credits to avoid interruptions during batch workflows.
+</Note>
+
+## Viewing Usage History
+
+Open **Settings → Credits** at any time to see your current balance and a history of credit deductions by node and timestamp. This lets you track which models are consuming the most credits across your workflows.
+
+## Per-Model Pricing Reference
+
+The tables below list the credit cost for the most commonly used Partner Nodes. For the complete pricing list covering all providers, refer to the full pricing page.
+
+### OpenAI
+
+| Node | Quality / Size | Credits |
+|---|---|---|
+| DALL·E 3 | standard, 1024×1024 | 8.44 / run |
+| DALL·E 3 | standard, 1024×1792 or 1792×1024 | 16.88 / run |
+| DALL·E 3 | hd, 1024×1024 | 16.88 / run |
+| DALL·E 3 | hd, 1024×1792 or 1792×1024 | 25.32 / run |
+| GPT-Image-1 | Token-based (input: 2110 / 1M, output: 8440 / 1M) | Variable |
+
+### Black Forest Labs (FLUX)
+
+| Node | Credits |
+|---|---|
+| FLUX 1.1 [pro] Ultra Image | 12.66 / run |
+| Flux.1 Kontext [pro] Image | 8.44 / run |
+| Flux.1 Kontext [max] Image | 16.88 / run |
+
+### Kling
+
+| Model | Resolution | Credits |
+|---|---|---|
+| kling-v3 (generate) | 720p | 17.72 / sec |
+| kling-v3 (generate) | 1080p | 23.63 / sec |
+| kling-v3-omni image | 1K, 2K | 5.91 / image |
+
+### Luma
+
+| Model | Resolution | Credits |
+|---|---|---|
+| ray-3.2 | 720p, 5 sec | 63.30 / run |
+| ray-3.2 | 720p, 10 sec | 189.90 / run |
+| ray-flash-2 | 720p, 5 sec | 71.74 / run |
+
+### Google
+
+| Model | Credits |
+|---|---|
+| Veo 3.1 Lite (720p, no audio) | 6.33 / sec |
+| Veo 3.1 Fast Generate (720p, no audio) | 16.88 / sec |
+| Gemini 2.5 Flash (chat) | 0.0633 input / 0.5275 output (per 1K tokens) |
+
+### Wan
+
+| Model | Resolution | Credits |
+|---|---|---|
+| wan2.7-i2v | 720p | 21.1 / sec |
+| wan2.7-i2v | 1080p | 31.65 / sec |
+| wan2.7-t2v | 720p | 21.1 / sec |
+| wan2.5-t2i-preview | — | 6.33 / run |

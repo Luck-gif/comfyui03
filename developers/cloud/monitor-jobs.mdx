@@ -1,0 +1,353 @@
+---
+title: "Monitor Comfy Cloud API Job Status and Progress"
+sidebarTitle: "Monitor Jobs"
+description: "Track your ComfyUI Cloud API jobs by polling the status endpoint or connecting via WebSocket for real-time progress updates and execution events."
+---
+
+After you submit a workflow, the Cloud API returns a `prompt_id` and begins executing your job asynchronously. You can track progress using two methods: **HTTP polling** for simplicity, or **WebSocket** for real-time step-by-step updates. Both methods use the same `prompt_id` you received from the submit call.
+
+## Job status values
+
+| Status | Description |
+|---|---|
+| `pending` | Job is queued and waiting for an available execution slot |
+| `in_progress` | Job is actively executing on a GPU |
+| `completed` | Job finished successfully — outputs are ready to download |
+| `failed` | Job encountered an error during execution |
+| `cancelled` | Job was cancelled by the user |
+
+<Tabs>
+  <Tab title="HTTP Polling">
+
+## Polling the status endpoint
+
+The simplest monitoring approach is to periodically call the status endpoint until the job reaches a terminal state (`completed`, `failed`, or `cancelled`).
+
+### Endpoint
+
+```
+GET https://cloud.comfy.org/api/job/{prompt_id}/status
+```
+
+### Response (200 OK)
+
+<ResponseField name="id" type="string (UUID)">
+  The job ID, matching the `prompt_id` you submitted.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current job status: `pending`, `in_progress`, `completed`, `failed`, or `cancelled`.
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the job was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the job record was last updated.
+</ResponseField>
+
+<ResponseField name="error_message" type="string | null">
+  If the job failed, this field contains a description of the error.
+</ResponseField>
+
+### Polling examples
+
+<CodeGroup>
+
+```python Python
+import os
+import time
+import requests
+
+BASE_URL = "https://cloud.comfy.org"
+API_KEY = os.environ["COMFY_CLOUD_API_KEY"]
+
+def get_job_status(prompt_id: str) -> str:
+    """Return the current status string for a job."""
+    response = requests.get(
+        f"{BASE_URL}/api/job/{prompt_id}/status",
+        headers={"X-API-Key": API_KEY},
+    )
+    response.raise_for_status()
+    return response.json()["status"]
+
+def poll_for_completion(
+    prompt_id: str,
+    timeout: int = 300,
+    poll_interval: float = 2.0,
+) -> None:
+    """Poll until the job reaches a terminal state or the timeout expires."""
+    start = time.time()
+
+    while time.time() - start < timeout:
+        status = get_job_status(prompt_id)
+        print(f"  [{int(time.time() - start):>3}s] status: {status}")
+
+        if status == "completed":
+            print("Job completed successfully.")
+            return
+        elif status in ("failed", "cancelled"):
+            raise RuntimeError(f"Job ended with status: {status}")
+
+        time.sleep(poll_interval)
+
+    raise TimeoutError(f"Job {prompt_id} did not complete within {timeout}s")
+
+# Usage
+poll_for_completion(prompt_id)
+```
+
+```typescript TypeScript
+const BASE_URL = "https://cloud.comfy.org";
+const API_KEY = process.env.COMFY_CLOUD_API_KEY!;
+
+async function getJobStatus(promptId: string): Promise<string> {
+  const response = await fetch(`${BASE_URL}/api/job/${promptId}/status`, {
+    headers: { "X-API-Key": API_KEY },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()).status;
+}
+
+async function pollForCompletion(
+  promptId: string,
+  timeoutMs: number = 300_000,
+  pollIntervalMs: number = 2_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    const status = await getJobStatus(promptId);
+    console.log(`status: ${status}`);
+
+    if (status === "completed") return;
+    if (["failed", "cancelled"].includes(status)) {
+      throw new Error(`Job ended with status: ${status}`);
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+  }
+
+  throw new Error(`Job ${promptId} did not complete within ${timeoutMs / 1000}s`);
+}
+
+// Usage
+await pollForCompletion(promptId);
+console.log("Job completed!");
+```
+
+```bash curl
+# Single status check
+curl -X GET "https://cloud.comfy.org/api/job/$PROMPT_ID/status" \
+  -H "X-API-Key: $COMFY_CLOUD_API_KEY"
+```
+
+</CodeGroup>
+
+  </Tab>
+  <Tab title="WebSocket">
+
+## Real-time updates via WebSocket
+
+Connecting to the WebSocket endpoint gives you live execution events as each node runs — including step-level progress updates and per-node output data as it is produced. This is the preferred approach when you want the lowest latency or need to stream progress to a user interface.
+
+### WebSocket URL
+
+```
+wss://cloud.comfy.org/ws?clientId=<uuid>&token=<api_key>
+```
+
+- `clientId` — a UUID you generate. Currently ignored server-side (all connections for the same user receive the same messages), but recommended for forward compatibility.
+- `token` — your API key value (the same key used in the `X-API-Key` header).
+
+### Message types
+
+All messages arrive as JSON text frames unless noted otherwise.
+
+| Type | Description |
+|---|---|
+| `execution_start` | Workflow execution has begun |
+| `executing` | A specific node is now executing (`data.node` = node ID, or `null` when all nodes are done) |
+| `progress` | Step-level progress within a node — `data.value` / `data.max` |
+| `executed` | A node finished — `data.output` contains its output data (images, video, etc.) |
+| `execution_success` | The entire workflow completed successfully |
+| `execution_error` | Workflow failed — `data.exception_type`, `data.exception_message`, `data.traceback` |
+| `execution_interrupted` | Workflow was cancelled by the user |
+| `status` | Queue status update — `data.queue_remaining` count |
+
+<Note>
+  Filter incoming messages by `data.prompt_id` to isolate events for your specific job. If you have multiple concurrent workflows, you will receive events for all of them on the same connection.
+</Note>
+
+### WebSocket examples
+
+<CodeGroup>
+
+```python Python (asyncio)
+import asyncio
+import aiohttp
+import json
+import os
+import uuid
+
+BASE_URL = "https://cloud.comfy.org"
+API_KEY = os.environ["COMFY_CLOUD_API_KEY"]
+
+async def listen_for_completion(
+    prompt_id: str,
+    timeout: float = 300.0,
+) -> dict:
+    """Connect to the WebSocket and wait for the job to finish.
+
+    Returns:
+        A dict mapping node IDs to their output data.
+    """
+    ws_url = (
+        f"wss://cloud.comfy.org/ws"
+        f"?clientId={uuid.uuid4()}"
+        f"&token={API_KEY}"
+    )
+    outputs: dict = {}
+
+    async with aiohttp.ClientSession() as session:
+        async with session.ws_connect(ws_url) as ws:
+
+            async def receive() -> dict:
+                async for msg in ws:
+                    if msg.type != aiohttp.WSMsgType.TEXT:
+                        continue
+
+                    data = json.loads(msg.data)
+                    msg_type = data.get("type")
+                    msg_data = data.get("data", {})
+
+                    # Ignore events belonging to other jobs
+                    if msg_data.get("prompt_id") != prompt_id:
+                        continue
+
+                    if msg_type == "executing":
+                        node = msg_data.get("node")
+                        if node:
+                            print(f"  Executing node: {node}")
+
+                    elif msg_type == "progress":
+                        v = msg_data.get("value", 0)
+                        m = msg_data.get("max", 1)
+                        print(f"  Progress: {v}/{m}")
+
+                    elif msg_type == "executed":
+                        node_id = msg_data.get("node")
+                        output = msg_data.get("output", {})
+                        if output:
+                            outputs[node_id] = output
+
+                    elif msg_type == "execution_success":
+                        print("Job completed successfully.")
+                        return outputs
+
+                    elif msg_type == "execution_error":
+                        error = msg_data.get("exception_message", "Unknown error")
+                        raise RuntimeError(f"Execution error: {error}")
+
+                return outputs  # WebSocket closed unexpectedly
+
+            try:
+                return await asyncio.wait_for(receive(), timeout=timeout)
+            except asyncio.TimeoutError:
+                raise TimeoutError(f"Job did not complete within {timeout}s")
+
+# Usage
+outputs = asyncio.run(listen_for_completion(prompt_id))
+```
+
+```typescript TypeScript
+const BASE_URL = "https://cloud.comfy.org";
+const API_KEY = process.env.COMFY_CLOUD_API_KEY!;
+
+async function listenForCompletion(
+  promptId: string,
+  timeoutMs: number = 300_000,
+): Promise<Record<string, unknown>> {
+  const wsUrl =
+    `wss://cloud.comfy.org/ws` +
+    `?clientId=${crypto.randomUUID()}` +
+    `&token=${API_KEY}`;
+
+  const outputs: Record<string, unknown> = {};
+
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl);
+
+    const timer = setTimeout(() => {
+      ws.close();
+      reject(new Error(`Job did not complete within ${timeoutMs / 1000}s`));
+    }, timeoutMs);
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data as string);
+      const msgType = data.type as string;
+      const msgData = (data.data ?? {}) as Record<string, unknown>;
+
+      // Ignore events belonging to other jobs
+      if (msgData.prompt_id !== promptId) return;
+
+      if (msgType === "executing") {
+        const node = msgData.node;
+        if (node) console.log(`  Executing node: ${node}`);
+      } else if (msgType === "progress") {
+        console.log(`  Progress: ${msgData.value}/${msgData.max}`);
+      } else if (msgType === "executed" && msgData.output) {
+        outputs[msgData.node as string] = msgData.output;
+      } else if (msgType === "execution_success") {
+        console.log("Job completed successfully.");
+        clearTimeout(timer);
+        ws.close();
+        resolve(outputs);
+      } else if (msgType === "execution_error") {
+        const error = (msgData.exception_message as string) ?? "Unknown error";
+        clearTimeout(timer);
+        ws.close();
+        reject(new Error(`Execution error: ${error}`));
+      }
+    };
+
+    ws.onerror = (err) => {
+      clearTimeout(timer);
+      reject(err);
+    };
+  });
+}
+
+// Usage
+const outputs = await listenForCompletion(promptId);
+```
+
+</CodeGroup>
+
+  </Tab>
+</Tabs>
+
+## Choosing between polling and WebSocket
+
+| | **HTTP Polling** | **WebSocket** |
+|---|---|---|
+| **Complexity** | Low — a simple loop | Medium — async event handling |
+| **Latency** | Depends on poll interval | Near real-time |
+| **Progress visibility** | Status only (no step details) | Per-node and per-step events |
+| **Best for** | Batch jobs, background tasks | Interactive apps, progress bars |
+
+<Tip>
+  For most production use cases, polling with a 2–5 second interval is sufficient and simpler to operate. Use WebSocket when you need to display a progress indicator or collect per-node output metadata without a separate history API call.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Download Outputs" icon="download" href="/developers/cloud/download-outputs">
+    Fetch generated files from the Cloud API after your job completes.
+  </Card>
+  <Card title="Submit a Workflow" icon="paper-plane" href="/developers/cloud/submit-workflow">
+    Review the submission endpoint and request/response structure.
+  </Card>
+</CardGroup>

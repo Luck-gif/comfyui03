@@ -1,0 +1,69 @@
+---
+title: "Custom Nodes Overview — Extend ComfyUI"
+sidebarTitle: "Overview"
+description: "Learn how custom nodes extend ComfyUI with new processing logic and UI features. Understand the client-server model and four node architecture patterns."
+---
+
+Custom nodes let you add new functionality to ComfyUI and share it with the community. A custom node works just like any built-in node: it accepts typed inputs, processes them, and produces typed outputs. Some nodes do one small, precise thing; others wrap large ML models or entire pipelines. The [Comfy Registry](https://registry.comfy.org) lists thousands of community-published nodes you can install today.
+
+## The client-server model
+
+ComfyUI separates concerns into two layers:
+
+- **Python backend** — runs on the server, handles all computation: image processing, model inference, data transformation, file I/O.
+- **JavaScript frontend** — runs in the browser, renders the node graph, provides widgets and interactive UI elements.
+
+When you run `python main.py`, both layers start together. The browser loads the JavaScript frontend from the server, and the two communicate via a REST API and WebSocket. You can also use ComfyUI in **API mode**, where an external script or application sends workflows directly to the server without any browser UI.
+
+## Four types of custom nodes
+
+| Type | Python backend | JavaScript frontend | Works in API mode |
+|------|---------------|--------------------|--------------------|
+| Server-only | ✅ | — | ✅ |
+| Client-only | — | ✅ | ✅ |
+| Client + server (independent) | ✅ | ✅ | ✅ |
+| Client + server (coupled) | ✅ | ✅ | ❌ |
+
+**Server-only** nodes are the most common. You write a Python class, define its inputs and outputs, and implement a processing function. ComfyUI handles everything else.
+
+**Client-only** nodes modify the browser UI without adding server-side logic. They might add a sidebar panel, a new keyboard shortcut, or custom styling — without introducing any new node types at all.
+
+**Client + server (independent)** nodes add both a Python node and a matching JavaScript UI enhancement (for example, a custom widget for a new data type). The two sides communicate through ComfyUI's normal data flow, so they work in API mode.
+
+**Client + server (coupled)** nodes require direct, real-time communication between the browser and the Python code while a workflow runs — for example, a node that streams live status text back to a custom UI panel. This coupling depends on a browser being connected and therefore does not work in headless API mode.
+
+<Warning>
+  Any node that relies on client-server communication during execution cannot be used via the ComfyUI HTTP API in headless mode. If you are building nodes for automated pipelines, stick to server-only or independent client+server patterns.
+</Warning>
+
+## Quick start
+
+The fastest way to create a new custom node is with the cookiecutter scaffold:
+
+```bash
+cd ComfyUI/custom_nodes
+comfy node scaffold
+```
+
+Answer the prompts and you get a ready-to-use project directory with the correct structure, a sample node, and optional JavaScript boilerplate. Restart ComfyUI after adding a new node folder to pick it up.
+
+<Tip>
+  Use the [ComfyUI-React-Extension-Template](https://github.com/Comfy-Org/ComfyUI-React-Extension-Template) if you want to build a modern component-based frontend with React and TypeScript rather than vanilla JavaScript.
+</Tip>
+
+## Explore further
+
+<CardGroup cols={2}>
+  <Card title="Python Backend" icon="python" href="/developers/custom-nodes/python-backend">
+    Write a Python class with INPUT_TYPES, RETURN_TYPES, and a processing function. Learn the full node anatomy and data types.
+  </Card>
+  <Card title="JavaScript Frontend" icon="js" href="/developers/custom-nodes/javascript-frontend">
+    Register a frontend extension to add UI components, hooks, sidebar panels, and custom widgets.
+  </Card>
+  <Card title="Registry" icon="box" href="/developers/custom-nodes/registry">
+    Publish your node to the Comfy Registry so users can find and install it via ComfyUI-Manager.
+  </Card>
+  <Card title="Server API" icon="server" href="/developers/server/overview">
+    Use ComfyUI as a headless API server for automation and batch processing.
+  </Card>
+</CardGroup>

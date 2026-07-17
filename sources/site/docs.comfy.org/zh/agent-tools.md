@@ -1,0 +1,87 @@
+# Source: https://docs.comfy.org/zh/agent-tools
+
+ComfyUI 提供了 **MCP 服务器** 和 **Comfy CLI**，让 AI 代理和开发者无需总是打开 ComfyUI 画布即可生成图像、视频、音频和 3D 内容。
+
+**Comfy Cloud MCP 处于公开测试阶段。** 设置、反馈渠道及相关工具（Comfy Skills、Comfy CLI）详见 [Comfy Cloud MCP](https://docs.comfy.org/zh/agent-tools/mcp) 页面。
+
+**Comfy In-App Agent 处于私有内测阶段。** 完整文档尚未公开。加入 [候补名单](https://docs.comfy.org/zh/agent-tools/in-app-agent) 申请访问权限。
+
+## Comfy Cloud MCP
+
+连接至托管在 `cloud.comfy.org/mcp` 的 MCP 服务器。在 Cloud GPU 上生成图像、视频、音频和 3D 内容，搜索模板/模型/节点，运行工作流，并通过聊天分享已保存的工作流。
+
+## Comfy In-App Agent
+
+Comfy Cloud 内部的代理体验（通过聊天构建和编辑您的画面）。_私有内测；目前仅限候补名单。_
+
+## Comfy Local MCP
+
+第一方本地 MCP 服务器，通过 `comfy-cli` 驱动您**自己的** ComfyUI 安装。_私有测试；尚未公开提供。_
+
+## Comfy CLI
+
+关于 `comfy generate` 的简短代理导向概述。完整 CLI 指南请参见 [入门](https://docs.comfy.org/zh/comfy-cli/getting-started)。
+
+---
+
+## 
+
+[​](https://docs.comfy.org/zh/agent-tools#%E6%88%91%E8%AF%A5%E7%94%A8%E5%93%AA%E4%B8%AA%EF%BC%9F)
+
+我该用哪个？
+
+| | Comfy Cloud MCP | Comfy Local MCP | Comfy CLI |
+| --- | --- | --- | --- |
+| **类型** | 远程（托管） | 本地 MCP 服务器 | 本地 CLI |
+| **需要** | Comfy Cloud 订阅 | 本地 ComfyUI + [comfy-cli](https://github.com/Comfy-Org/comfy-cli) | [Comfy API 密钥](https://docs.comfy.org/zh/development/api-development/getting-an-api-key) |
+| **模型** | Comfy Cloud 模型（预装） | 您的本地模型和自定义节点 | 通过 `comfy generate` 调用的合作伙伴节点 |
+| **工作流** | 完整的 ComfyUI 工作流执行 | 完整的本地 ComfyUI 工作流执行 | 一次性合作伙伴 API 调用（无需工作流 JSON） |
+| **GPU** | Cloud GPU（无需本地 GPU） | 您的本地 GPU | 无需 GPU（基于 API） |
+| **最佳用途** | 聊天驱动代理、模板搜索 | 从聊天驱动您的本地 ComfyUI | 脚本、CI、批处理作业 |
+
+---
+
+## 
+
+[​](https://docs.comfy.org/zh/agent-tools#%E9%82%A3%E6%9C%AC%E5%9C%B0-comfyui-%E5%91%A2%EF%BC%9F)
+
+那本地 ComfyUI 呢？
+
+想用 AI 代理驱动**本地** ComfyUI 安装，而不是（或同时使用）Comfy Cloud MCP 吗？请参阅 [**Comfy Local MCP**](https://docs.comfy.org/zh/agent-tools/local) 了解我们的第一方本地 MCP 服务器、设置和客户端配置。目前处于**私有测试**阶段，尚未公开发布。 **社区 MCP 服务器。** 多个社区项目也将 MCP 客户端连接到本地 ComfyUI 实例：
+
+| 项目 | 仓库 |
+| --- | --- |
+| comfyui-mcp | [artokun/comfyui-mcp](https://github.com/artokun/comfyui-mcp) |
+| comfyui-mcp | [shawnrushefsky/comfyui-mcp](https://github.com/shawnrushefsky/comfyui-mcp) |
+| comfyui-mcp-server | [joenorton/comfyui-mcp-server](https://github.com/joenorton/comfyui-mcp-server) |
+| comfy-mcp-server | [lalanikarim/comfy-mcp-server](https://github.com/lalanikarim/comfy-mcp-server) |
+
+这些是**社区维护的**。我们提供链接以方便使用；支持、功能和兼容性因项目而异。 **想要终端工作流而不是聊天？** 请参阅 [Comfy CLI](https://docs.comfy.org/zh/agent-tools/cli)（`comfy generate`，测试版）用于脚本和自动化。要从终端安装并启动本地 ComfyUI，请从 [Comfy CLI 入门](https://docs.comfy.org/zh/comfy-cli/getting-started)开始。
+
+---
+
+## 
+
+[​](https://docs.comfy.org/zh/agent-tools#%E4%BB%80%E4%B9%88%E6%98%AF-mcp%EF%BC%9F)
+
+什么是 MCP？
+
+**Model Context Protocol (MCP)** 是一个开放标准，允许 AI 助手通过标准化接口与外部工具和服务交互。MCP 为工具提供统一的暴露方式，AI 代理无需为每个服务学习不同的 API 格式。 连接 MCP 服务器到 Claude Desktop、Claude Code、Cursor 或 Amp 后，AI 助手可以：
+
+- **生成图像**：根据文字描述
+- **创建视频**：从文字或图像生成
+- **生成 3D 模型**：从文字或图像生成
+- **生成音频和音乐**：使用 AI 模型
+- **搜索模型和模板**：为任务找到合适的工具
+
+……全部通过自然语言对话完成，无需手动写 API 调用。
+
+此页面对您有帮助吗？
+
+是否
+
+[建议编辑](https://github.com/comfy-org/docs/edit/main/zh/agent-tools/index.mdx) [提出问题](https://github.com/comfy-org/docs/issues/new?title=Issue on docs&body=Path: /zh/agent-tools)
+
+[开始 ComfyUI 的 AI 绘图之旅\\ \\ 上一页](https://docs.comfy.org/zh/get_started/first_generation) [Comfy Cloud MCP\\ \\ 下一页](https://docs.comfy.org/zh/agent-tools/mcp)
+
+⌘I
